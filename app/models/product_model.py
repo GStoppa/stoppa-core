@@ -1,7 +1,7 @@
 from datetime import datetime
 from app.database import DatabaseConnection
 from app.models.variant_model import ProductVariant
-from app.models.stock_movement_model import StockMovement
+from app.utils.helpers import escapar_like
 from app.utils.upload import remover_imagem_produto
 
 class Product:
@@ -65,8 +65,8 @@ class Product:
         params = [store_id]
 
         if busca:
-            sql_where += " AND (p.name LIKE ? OR pv.sku LIKE ? OR pv.barcode LIKE ?)"
-            t = f"%{busca}%"
+            sql_where += " AND (p.name LIKE ? ESCAPE '\\' OR pv.sku LIKE ? ESCAPE '\\' OR pv.barcode LIKE ? ESCAPE '\\')"
+            t = f"%{escapar_like(busca.strip())}%"
             params.extend([t, t, t])
 
         if category_id:
@@ -100,6 +100,42 @@ class Product:
             return row["total"] if row else 0
 
     @classmethod
+    def _instanciar_variante(cls, vr, product_name: str):
+        return ProductVariant(
+            id=vr["id"],
+            product_id=vr["product_id"],
+            sku=vr["sku"],
+            barcode=vr["barcode"],
+            variant_name=vr["variant_name"],
+            cost_price=vr["cost_price"],
+            price=vr["price"],
+            stock_quantity=vr["stock_quantity"],
+            min_stock=vr["min_stock"],
+            image_url=vr["image_url"],
+            created_at=vr["created_at"],
+            product_name=product_name,
+        )
+
+    @classmethod
+    def _instanciar_produto(cls, row, variantes: list):
+        keys = row.keys()
+        return cls(
+            id=row["id"],
+            store_id=row["store_id"],
+            category_id=row["category_id"],
+            name=row["name"],
+            description=row["description"],
+            weight_g=row["weight_g"] if "weight_g" in keys else 0.0,
+            length_cm=row["length_cm"] if "length_cm" in keys else 0.0,
+            width_cm=row["width_cm"] if "width_cm" in keys else 0.0,
+            height_cm=row["height_cm"] if "height_cm" in keys else 0.0,
+            is_active=row["is_active"],
+            created_at=row["created_at"],
+            category_name=row["category_name"],
+            variants=variantes,
+        )
+
+    @classmethod
     def listar_por_loja(cls, store_id: int, busca: str = None, category_id: int = None, 
                         status: str = None, limite: int = 10, offset: int = 0):
         with DatabaseConnection() as conn:
@@ -117,51 +153,21 @@ class Product:
             params.extend([limite, offset])
             cursor.execute(query, tuple(params))
             rows = cursor.fetchall()
+            if not rows:
+                return []
 
-            produtos = []
-            for row in rows:
-                p_id = row["id"]
-                cursor.execute("""
-                    SELECT * FROM product_variants
-                    WHERE product_id = ?
-                    ORDER BY id ASC
-                """, (p_id,))
-                var_rows = cursor.fetchall()
-                variantes = [
-                    ProductVariant(
-                        id=vr["id"],
-                        product_id=vr["product_id"],
-                        sku=vr["sku"],
-                        barcode=vr["barcode"],
-                        variant_name=vr["variant_name"],
-                        cost_price=vr["cost_price"],
-                        price=vr["price"],
-                        stock_quantity=vr["stock_quantity"],
-                        min_stock=vr["min_stock"],
-                        image_url=vr["image_url"],
-                        created_at=vr["created_at"],
-                        product_name=row["name"]
-                    )
-                    for vr in var_rows
-                ]
-                produtos.append(
-                    cls(
-                        id=row["id"],
-                        store_id=row["store_id"],
-                        category_id=row["category_id"],
-                        name=row["name"],
-                        description=row["description"],
-                        weight_g=row["weight_g"] if "weight_g" in row.keys() else 0.0,
-                        length_cm=row["length_cm"] if "length_cm" in row.keys() else 0.0,
-                        width_cm=row["width_cm"] if "width_cm" in row.keys() else 0.0,
-                        height_cm=row["height_cm"] if "height_cm" in row.keys() else 0.0,
-                        is_active=row["is_active"],
-                        created_at=row["created_at"],
-                        category_name=row["category_name"],
-                        variants=variantes
-                    )
-                )
-            return produtos
+            nomes_por_id = {r["id"]: r["name"] for r in rows}
+            placeholders = ",".join(["?"] * len(rows))
+            cursor.execute(
+                f"SELECT * FROM product_variants WHERE product_id IN ({placeholders}) ORDER BY id ASC",
+                tuple(nomes_por_id.keys()),
+            )
+            variantes_por_prod = {pid: [] for pid in nomes_por_id}
+            for vr in cursor.fetchall():
+                pid = vr["product_id"]
+                variantes_por_prod[pid].append(cls._instanciar_variante(vr, nomes_por_id[pid]))
+
+            return [cls._instanciar_produto(r, variantes_por_prod.get(r["id"], [])) for r in rows]
 
     @classmethod
     def buscar_por_id(cls, product_id: int, store_id: int):
@@ -182,40 +188,8 @@ class Product:
                 WHERE product_id = ?
                 ORDER BY id ASC
             """, (product_id,))
-            var_rows = cursor.fetchall()
-            variantes = [
-                ProductVariant(
-                    id=vr["id"],
-                    product_id=vr["product_id"],
-                    sku=vr["sku"],
-                    barcode=vr["barcode"],
-                    variant_name=vr["variant_name"],
-                    cost_price=vr["cost_price"],
-                    price=vr["price"],
-                    stock_quantity=vr["stock_quantity"],
-                    min_stock=vr["min_stock"],
-                    image_url=vr["image_url"],
-                    created_at=vr["created_at"],
-                    product_name=row["name"]
-                )
-                for vr in var_rows
-            ]
-
-            return cls(
-                id=row["id"],
-                store_id=row["store_id"],
-                category_id=row["category_id"],
-                name=row["name"],
-                description=row["description"],
-                weight_g=row["weight_g"] if "weight_g" in row.keys() else 0.0,
-                length_cm=row["length_cm"] if "length_cm" in row.keys() else 0.0,
-                width_cm=row["width_cm"] if "width_cm" in row.keys() else 0.0,
-                height_cm=row["height_cm"] if "height_cm" in row.keys() else 0.0,
-                is_active=row["is_active"],
-                created_at=row["created_at"],
-                category_name=row["category_name"],
-                variants=variantes
-            )
+            variantes = [cls._instanciar_variante(vr, row["name"]) for vr in cursor.fetchall()]
+            return cls._instanciar_produto(row, variantes)
 
     def salvar(self, cursor=None):
         def _executar(c):
@@ -324,7 +298,7 @@ class Product:
             total_variacoes = fin["total_variacoes"]
             valor_estoque = fin["valor_estoque"]
             custo_estoque = fin["custo_estoque"]
-            lucro_projetado = max(0.0, valor_estoque - custo_estoque)
+            lucro_projetado = round(valor_estoque - custo_estoque, 2)
 
             return {
                 "total_produtos": total_produtos,
@@ -352,21 +326,6 @@ class Product:
             cursor.execute(query, (store_id, limite))
             rows = cursor.fetchall()
             return [
-                ProductVariant(
-                    id=r["id"],
-                    product_id=r["product_id"],
-                    sku=r["sku"],
-                    barcode=r["barcode"],
-                    variant_name=r["variant_name"],
-                    cost_price=r["cost_price"],
-                    price=r["price"],
-                    stock_quantity=r["stock_quantity"],
-                    min_stock=r["min_stock"],
-                    image_url=r["image_url"],
-                    created_at=r["created_at"],
-                    product_name=r["product_name"]
-                )
+                cls._instanciar_variante(r, r["product_name"])
                 for r in rows
             ]
-
-__all__ = ["Product", "ProductVariant", "StockMovement"]

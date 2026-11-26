@@ -3,7 +3,7 @@
    ========================================================================== */
 
 :root {
-    /* Identidade Oficial Stoppa Core */
+    /* Identidade Oficial Stoppa Core (Laranja Núcleo) */
     --brand-primary: #F97316;
     --brand-primary-hover: #EA580C;
     --brand-primary-light: #FFEDD5;
@@ -11,7 +11,7 @@
     --brand-dark: #0F172A;
     --brand-dark-surface: #1E293B;
 
-    /* Aliases para compatibilidade de regras existentes */
+    /* Aliases semânticos */
     --primary: var(--brand-primary);
     --primary-hover: var(--brand-primary-hover);
     --brand-glow: var(--brand-primary-glow);
@@ -51,7 +51,7 @@
     --radius-full: 9999px;
 }
 
-/* TEMA ESCURO (Predefinição) */
+/* TEMA ESCURO (Padrão) */
 :root[data-theme="dark"],
 html[data-theme="dark"],
 :root {
@@ -61,7 +61,10 @@ html[data-theme="dark"],
     --bg-card: #1E293B;
     --bg-card-subtle: #162032;
     --bg-surface-hover: #27354A;
+    --table-hover: rgba(39, 53, 74, 0.65);
+    --secondary: rgba(148, 163, 184, 0.14);
     --sidebar-bg: #0B1120;
+    --navbar-bg: rgba(15, 23, 42, 0.95);
     --table-header: #162032;
 
     --border-color: #334155;
@@ -75,6 +78,7 @@ html[data-theme="dark"],
 
     --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.35);
     --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.45);
+    --shadow-lg: 0 20px 45px -12px rgba(0, 0, 0, 0.55);
 }
 
 /* TEMA CLARO */
@@ -85,7 +89,10 @@ html[data-theme="dark"],
     --bg-card: #FFFFFF;
     --bg-card-subtle: #F1F5F9;
     --bg-surface-hover: #E2E8F0;
-    --sidebar-bg: #ffffff;
+    --table-hover: #F8FAFC;
+    --secondary: #F1F5F9;
+    --sidebar-bg: #FFFFFF;
+    --navbar-bg: rgba(255, 255, 255, 0.95);
     --table-header: #F1F5F9;
 
     --border-color: #E2E8F0;
@@ -99,15 +106,23 @@ html[data-theme="dark"],
 
     --shadow-sm: 0 1px 2px 0 rgba(15, 23, 42, 0.05);
     --shadow-md: 0 4px 6px -1px rgba(15, 23, 42, 0.08);
+    --shadow-lg: 0 20px 45px -12px rgba(15, 23, 42, 0.12);
 }
+
 /* ==========================================================================
-   2. REINICIALIZAÇÃO & TIPOGRAFIA
+   2. REINICIALIZAÇÃO & TIPOGRAFIA BASE
    ========================================================================== */
 
 *, *::before, *::after {
     box-sizing: border-box;
     margin: 0;
     padding: 0;
+}
+
+html {
+    max-width: 100%;
+    overflow-x: clip;
+    -webkit-text-size-adjust: 100%;
 }
 
 body {
@@ -118,11 +133,17 @@ body {
     font-size: 0.9375rem;
     -webkit-font-smoothing: antialiased;
     min-height: 100vh;
+    max-width: 100%;
+    overflow-x: clip;
 }
 
 a {
     color: inherit;
     text-decoration: none;
+}
+
+img, svg {
+    max-width: 100%;
 }
 
 /* ==========================================================================
@@ -149,9 +170,11 @@ a {
     top: 0;
     bottom: 0;
     left: 0;
-    z-index: 100;
+    z-index: 1000;
     height: 100vh;
+    height: 100dvh;
     overflow-y: auto;
+    overscroll-behavior: contain;
     transition: transform 0.25s ease, background-color 0.2s ease, border-color 0.2s ease;
 }
 
@@ -166,34 +189,43 @@ a {
     min-height: 100vh;
 }
 
-/* Barra Superior (Navbar) */
+/* Barra Superior Fixa (Sticky Navbar com Glassmorphism) */
 .top-navbar,
 .admin-navbar {
+    position: sticky;
+    top: 0;
+    z-index: 900;
     height: var(--navbar-height);
     background-color: var(--navbar-bg);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
     border-bottom: 1px solid var(--border-color);
+    box-shadow: var(--shadow-sm);
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 1rem;
     padding: 0 2rem;
-    position: sticky;
-    top: 0;
-    z-index: 90;
     transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
 .navbar-left {
     display: flex;
     align-items: center;
-    gap: 1rem;
+    gap: 0.85rem;
+    min-width: 0;
+    flex: 1;
 }
 
 .page-title,
 .navbar-title {
-    font-size: 1.25rem;
+    font-size: 1.2rem;
     font-weight: 700;
     letter-spacing: -0.02em;
     color: var(--text-main);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 /* Corpo de Conteúdo */
@@ -203,6 +235,8 @@ a {
     flex: 1;
     max-width: 1440px;
     width: 100%;
+    margin: 0 auto;
+    min-width: 0;
 }
 
 /* Caixas de Conteúdo e Painéis Universais */
@@ -211,23 +245,29 @@ a {
     background-color: var(--bg-card);
     border: 1px solid var(--border-color);
     border-radius: var(--radius-lg);
-    padding: 1.75rem;
-    margin-bottom: 1.75rem;
+    padding: 1.5rem 1.75rem;
+    margin-bottom: 1.5rem;
     box-shadow: var(--shadow-sm);
+    min-width: 0;
     transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.content-box.p-0 {
+    padding: 0;
 }
 
 .content-box h2,
 .content-panel h2 {
-    font-size: 1.15rem;
+    font-size: 1.125rem;
     font-weight: 700;
-    margin-bottom: 0.35rem;
+    letter-spacing: -0.01em;
+    margin-bottom: 0.3rem;
     color: var(--text-main);
 }
 
 .content-box p,
 .content-panel p {
-    font-size: 0.875rem;
+    font-size: 0.85rem;
     color: var(--text-muted);
 }
 
@@ -239,34 +279,43 @@ a {
 .theme-transition *,
 .theme-transition *::before,
 .theme-transition *::after {
-    transition: background-color 0.25s ease, 
-                color 0.25s ease, 
-                border-color 0.25s ease, 
+    transition: background-color 0.25s ease,
+                color 0.25s ease,
+                border-color 0.25s ease,
                 box-shadow 0.25s ease !important;
     transition-delay: 0s !important;
 }
 
 /* ==========================================================================
-   5. RESPONSIVIDADE & DISPOSITIVOS MÓVEIS
+   5. RESPONSIVIDADE ESTRUTURAL DO PAINEL (SIDEBAR, NAVBAR & CONTEÚDO)
    ========================================================================== */
 
 .mobile-menu-btn {
     display: none;
-    background: none;
+    background: var(--bg-card-subtle);
     border: 1px solid var(--border-color);
     border-radius: var(--radius-sm);
     color: var(--text-main);
-    font-size: 1.2rem;
-    padding: 0.3rem 0.6rem;
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
     cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.mobile-menu-btn:hover {
+    border-color: var(--brand-primary);
+    color: var(--brand-primary);
 }
 
 .sidebar-overlay {
     display: none;
     position: fixed;
     inset: 0;
-    background-color: rgba(0, 0, 0, 0.6);
-    z-index: 95;
+    background-color: rgba(2, 6, 23, 0.65);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+    z-index: 950;
 }
 
 @media (max-width: 1024px) {
@@ -278,7 +327,10 @@ a {
 
     .admin-sidebar,
     .sidebar {
-        transform: translateX(-100%);
+        width: min(280px, 84vw);
+        min-width: 0;
+        transform: translateX(-105%);
+        box-shadow: var(--shadow-lg);
     }
 
     .admin-sidebar.is-open,
@@ -306,33 +358,43 @@ a {
     }
 }
 
-/* ==========================================================================
-   FIX: NAVBAR FIXA NO TOPO COM FUNDO PREENCHIDO (HUB / PAINEL)
-   ========================================================================== */
-.top-navbar,
-.admin-navbar {
-    position: sticky !important;
-    top: 0 !important;
-    z-index: 999 !important;
-    background-color: var(--bg-surface, #1E293B) !important;
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    border-bottom: 1px solid var(--border-color, #334155);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+@media (max-width: 640px) {
+    :root {
+        --navbar-height: 58px;
+    }
+
+    .top-navbar,
+    .admin-navbar {
+        padding: 0 0.85rem;
+        gap: 0.6rem;
+    }
+
+    .page-title,
+    .navbar-title {
+        font-size: 1rem;
+    }
+
+    .content-body,
+    .admin-content {
+        padding: 1rem 0.85rem;
+    }
+
+    .content-box,
+    .content-panel {
+        padding: 1.15rem 1rem;
+        margin-bottom: 1.15rem;
+        border-radius: var(--radius-md);
+    }
 }
 
-/* Fundo no Modo Claro */
-[data-theme="light"] .top-navbar,
-[data-theme="light"] .admin-navbar {
-    background-color: rgba(255, 255, 255, 0.95) !important;
-    border-bottom: 1px solid #E2E8F0;
-    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
-}
+@media (max-width: 380px) {
+    .content-body,
+    .admin-content {
+        padding: 0.85rem 0.65rem;
+    }
 
-/* Fundo no Modo Escuro */
-[data-theme="dark"] .top-navbar,
-[data-theme="dark"] .admin-navbar {
-    background-color: rgba(15, 23, 42, 0.95) !important;
-    border-bottom: 1px solid #334155;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    .content-box,
+    .content-panel {
+        padding: 1rem 0.85rem;
+    }
 }

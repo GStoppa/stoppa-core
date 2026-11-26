@@ -9,6 +9,7 @@
         <p class="mb-2">Defina as credenciais e permissões de acesso.</p>
 
         <form method="POST" action="{{ url_for('team.create_member') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div class="form-group">
                 <label for="name">Nome Completo *</label>
                 <input type="text" id="name" name="name" value="{{ form_data.get('name', '') if form_data else '' }}" class="form-control" placeholder="Ex: Lucas Ferreira" required autofocus>
@@ -27,8 +28,8 @@
                 <div class="form-group">
                     <label for="role">Cargo / Permissão *</label>
                     <select id="role" name="role" class="form-control" required>
-                        <option value="operator" {% if form_data and form_data.get('role') == 'operator' %}selected{% endif %}>Operador (Apenas Catálogo e Auditoria)</option>
-                        <option value="manager" {% if form_data and form_data.get('role') == 'manager' %}selected{% endif %}>Gerente (Gestão de Produtos, Categorias e Equipe)</option>
+                        <option value="operator" {% if form_data and form_data.get('role') == 'operator' %}selected{% endif %}>Operador (Catálogo, Estoque e Expedição de Pedidos)</option>
+                        <option value="manager" {% if form_data and form_data.get('role') == 'manager' %}selected{% endif %}>Gerente (Produtos, Categorias, Pedidos, Auditoria e Equipe)</option>
                         {% if session.get('user_role') == 'owner' %}
                             <option value="owner" {% if form_data and form_data.get('role') == 'owner' %}selected{% endif %}>Proprietário (Acesso Total irrestrito)</option>
                         {% endif %}

@@ -1,9 +1,19 @@
-from flask import Blueprint, render_template, request, redirect, url_for, session, flash
+from flask import Blueprint, render_template, request, redirect, url_for, session, flash, current_app
 from app.middlewares.auth_middleware import login_required, role_required
 from app.models.store_model import Store
 from app.utils.upload import salvar_logo_loja, remover_imagem_produto
 
 store_bp = Blueprint("store", __name__, url_prefix="/store")
+
+ROTULOS_CANAIS = (
+    ("shopee_shop_id", "Shop ID da Shopee"),
+    ("ml_user_id", "User ID do Mercado Livre"),
+    ("tiktok_shop_id", "Shop Code do TikTok Shop"),
+    ("aliexpress_seller_id", "Seller ID do AliExpress"),
+    ("amazon_seller_id", "Merchant Token da Amazon"),
+    ("shein_seller_id", "Supplier ID da Shein"),
+)
+
 
 @store_bp.route("/settings", methods=["GET", "POST"])
 @login_required
@@ -17,16 +27,25 @@ def settings():
         document = request.form.get("document", "").strip()
         phone = request.form.get("phone", "").strip()
         address = request.form.get("address", "").strip()
-        
-        # Canais de Venda Multicanal
-        shopee_shop_id = request.form.get("shopee_shop_id", "").strip()
-        ml_user_id = request.form.get("ml_user_id", "").strip()
-        tiktok_shop_id = request.form.get("tiktok_shop_id", "").strip()
-        aliexpress_seller_id = request.form.get("aliexpress_seller_id", "").strip()
+
+        canais = {
+            coluna: request.form.get(coluna, "").strip()
+            for coluna, _ in ROTULOS_CANAIS
+        }
 
         if not name:
             flash("O nome da loja é obrigatório.", "danger")
             return render_template("store/settings.html", store=store)
+
+        # Valida unicidade multi-tenant dos identificadores de marketplace entre lojas
+        for coluna, rotulo in ROTULOS_CANAIS:
+            valor = canais[coluna]
+            if valor and Store.canal_id_em_uso(coluna, valor, exclude_store_id=store_id):
+                flash(
+                    f"O {rotulo} '{valor}' já está vinculado a outra loja cadastrada na plataforma.",
+                    "danger",
+                )
+                return render_template("store/settings.html", store=store)
 
         logo_file = request.files.get("logo")
         logo_url = store.logo_url if store else None
@@ -50,10 +69,12 @@ def settings():
                 store.document = document
                 store.phone = phone
                 store.address = address
-                store.shopee_shop_id = shopee_shop_id
-                store.ml_user_id = ml_user_id
-                store.tiktok_shop_id = tiktok_shop_id
-                store.aliexpress_seller_id = aliexpress_seller_id
+                store.shopee_shop_id = canais["shopee_shop_id"]
+                store.ml_user_id = canais["ml_user_id"]
+                store.tiktok_shop_id = canais["tiktok_shop_id"]
+                store.aliexpress_seller_id = canais["aliexpress_seller_id"]
+                store.amazon_seller_id = canais["amazon_seller_id"]
+                store.shein_seller_id = canais["shein_seller_id"]
                 store.logo_url = logo_url
                 store.salvar()
             else:
@@ -62,11 +83,8 @@ def settings():
                     document=document,
                     phone=phone,
                     address=address,
-                    shopee_shop_id=shopee_shop_id,
-                    ml_user_id=ml_user_id,
-                    tiktok_shop_id=tiktok_shop_id,
-                    aliexpress_seller_id=aliexpress_seller_id,
-                    logo_url=logo_url
+                    logo_url=logo_url,
+                    **canais,
                 ).salvar()
 
             if logo_antigo_para_remover:
@@ -77,9 +95,23 @@ def settings():
 
             flash("Configurações da loja salvas com sucesso!", "success")
             return redirect(url_for("store.settings"))
-        except Exception as e:
+        except Exception:
             if novo_logo_salvo:
                 remover_imagem_produto(novo_logo_salvo)
-            flash(f"Erro ao salvar configurações da loja: {e}", "danger")
+            current_app.logger.exception("Erro interno ao salvar configurações da loja.")
+            flash("Não foi possível salvar as configurações da loja no momento.", "danger")
 
     return render_template("store/settings.html", store=store)
+
+
+@store_bp.route("/settings/regenerate-webhook-secret", methods=["POST"])
+@login_required
+@role_required(["owner"])
+def regenerate_webhook_secret():
+    store_id = session.get("store_id")
+    Store.regenerar_webhook_secret(store_id)
+    flash(
+        "Nova chave secreta de Webhook gerada com sucesso! Atualize o cabeçalho 'X-Webhook-Secret' nos seus canais.",
+        "success",
+    )
+    return redirect(url_for("store.settings"))

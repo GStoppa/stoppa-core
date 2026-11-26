@@ -1,8 +1,10 @@
 from flask import Blueprint, render_template, request, redirect, url_for, session, flash
 from app.middlewares.auth_middleware import login_required, role_required
 from app.models.user_model import User
+from app.utils.helpers import validar_email
 
 team_bp = Blueprint("team", __name__, url_prefix="/team")
+
 
 @team_bp.route("/")
 @login_required
@@ -11,6 +13,7 @@ def list_members():
     store_id = session.get("store_id")
     members = User.listar_por_loja(store_id)
     return render_template("team/list.html", members=members)
+
 
 @team_bp.route("/novo", methods=["GET", "POST"])
 @login_required
@@ -22,28 +25,29 @@ def create_member():
     if request.method == "POST":
         name = request.form.get("name", "").strip()
         email = request.form.get("email", "").strip().lower()
-        password = request.form.get("password")
+        password = request.form.get("password") or ""
         role = request.form.get("role", "operator")
+        safe_form = {"name": name, "email": email, "role": role}
 
         if not name or not email or not password:
             flash("Todos os campos são obrigatórios.", "danger")
-            return render_template("team/form.html", member=None, form_data=request.form)
+            return render_template("team/form.html", member=None, form_data=safe_form)
 
-        if "@" not in email or "." not in email.split("@")[-1]:
+        if not validar_email(email):
             flash("Insira um endereço de e-mail válido.", "danger")
-            return render_template("team/form.html", member=None, form_data=request.form)
+            return render_template("team/form.html", member=None, form_data=safe_form)
 
-        if len(password) < 6:
-            flash("A senha deve conter no mínimo 6 caracteres.", "danger")
-            return render_template("team/form.html", member=None, form_data=request.form)
+        if not password.strip() or len(password) < 6:
+            flash("A senha deve conter no mínimo 6 caracteres válidos (não pode ser apenas espaços).", "danger")
+            return render_template("team/form.html", member=None, form_data=safe_form)
 
         if user_role == "manager" and role == "owner":
             flash("Gerentes não possuem permissão para criar usuários com função de Proprietário.", "danger")
-            return render_template("team/form.html", member=None, form_data=request.form)
+            return render_template("team/form.html", member=None, form_data=safe_form)
 
         if User.buscar_por_email(email):
             flash("Este e-mail já está em uso por outro usuário.", "danger")
-            return render_template("team/form.html", member=None, form_data=request.form)
+            return render_template("team/form.html", member=None, form_data=safe_form)
 
         if role not in ["owner", "manager", "operator"]:
             role = "operator"
@@ -55,7 +59,8 @@ def create_member():
         flash(f"Membro '{name}' cadastrado com sucesso!", "success")
         return redirect(url_for("team.list_members"))
 
-    return render_template("team/form.html", member=None)
+    return render_template("team/form.html", member=None, form_data=None)
+
 
 @team_bp.route("/<int:member_id>/editar", methods=["GET", "POST"])
 @login_required
@@ -78,38 +83,38 @@ def edit_member(member_id):
         name = request.form.get("name", "").strip()
         email = request.form.get("email", "").strip().lower()
         role = request.form.get("role", member.role)
-        password = request.form.get("password", "").strip()
-        confirm_password = request.form.get("confirm_password", "").strip()
+        password = request.form.get("password") or ""
+        confirm_password = request.form.get("confirm_password") or ""
+        safe_form = {"name": name, "email": email, "role": role}
 
         if not name or not email:
             flash("Nome e e-mail são obrigatórios.", "danger")
-            return render_template("team/edit.html", member=member)
+            return render_template("team/edit.html", member=member, form_data=safe_form)
 
-        if "@" not in email or "." not in email.split("@")[-1]:
+        if not validar_email(email):
             flash("Insira um endereço de e-mail válido.", "danger")
-            return render_template("team/edit.html", member=member)
+            return render_template("team/edit.html", member=member, form_data=safe_form)
 
         if current_user_role == "manager" and role == "owner":
             flash("Apenas proprietários podem conceder permissão de Proprietário.", "danger")
-            return render_template("team/edit.html", member=member)
+            return render_template("team/edit.html", member=member, form_data=safe_form)
 
         if member.id == current_user_id and member.role == "owner" and role != "owner":
             flash("Você não pode revogar sua própria permissão de Proprietário.", "danger")
-            return render_template("team/edit.html", member=member)
+            return render_template("team/edit.html", member=member, form_data=safe_form)
 
         existente = User.buscar_por_email(email)
         if existente and existente.id != member.id:
             flash("Este e-mail já está em uso por outro usuário.", "danger")
-            return render_template("team/edit.html", member=member)
+            return render_template("team/edit.html", member=member, form_data=safe_form)
 
-        # Redefinição opcional de senha
-        if password:
-            if len(password) < 6:
-                flash("A nova senha deve ter no mínimo 6 caracteres.", "danger")
-                return render_template("team/edit.html", member=member)
+        if password != "":
+            if not password.strip() or len(password) < 6:
+                flash("A nova senha deve ter no mínimo 6 caracteres válidos (não pode ser apenas espaços).", "danger")
+                return render_template("team/edit.html", member=member, form_data=safe_form)
             if password != confirm_password:
                 flash("A confirmação de senha não confere com a nova senha digitada.", "danger")
-                return render_template("team/edit.html", member=member)
+                return render_template("team/edit.html", member=member, form_data=safe_form)
             member.set_password(password)
 
         if role not in ["owner", "manager", "operator"]:
@@ -123,7 +128,8 @@ def edit_member(member_id):
         flash(f"Membro '{name}' atualizado com sucesso!", "success")
         return redirect(url_for("team.list_members"))
 
-    return render_template("team/edit.html", member=member)
+    return render_template("team/edit.html", member=member, form_data=None)
+
 
 @team_bp.route("/<int:member_id>/excluir", methods=["POST"])
 @login_required

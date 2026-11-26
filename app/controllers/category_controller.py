@@ -69,9 +69,9 @@ def delete_category(category_id):
     
     # Verifica se existem produtos vinculados antes de apagar
     from app.models.product_model import Product
-    produtos_vinculados = Product.listar_por_loja(store_id, category_id=category_id)
+    total_vinculados = Product.contar_por_loja(store_id, category_id=category_id)
     
-    if produtos_vinculados:
+    if total_vinculados > 0:
         flash("Não é possível excluir esta categoria pois existem produtos vinculados a ela.", "danger")
         return redirect(url_for("category.list_categories"))
 

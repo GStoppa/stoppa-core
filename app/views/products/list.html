@@ -93,6 +93,7 @@
                                     {% endif %}
                                     {% if session.get('user_role') == 'owner' %}
                                         <form method="POST" action="{{ url_for('product.delete_product', product_id=prod.id) }}" class="inline-actions form-delete-product" data-name="{{ prod.name }}">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                             <button type="submit" class="btn-action btn-delete">Excluir</button>
                                         </form>
                                     {% endif %}
@@ -102,7 +103,7 @@
 
                         <!-- Sub-tabela com as variações detalhadas do anúncio -->
                         <tr class="variant-subrow" id="variants-{{ prod.id }}">
-                            <td colspan="7" style="padding: 0 0 1rem 2.5rem;">
+                            <td colspan="7">
                                 <table class="variant-table">
                                     <thead>
                                         <tr>
@@ -110,9 +111,13 @@
                                             <th>Variação</th>
                                             <th>SKU</th>
                                             <th>EAN</th>
-                                            <th>Custo</th>
+                                            {% if session.get('user_role') in ['owner', 'manager'] %}
+                                                <th>Custo</th>
+                                            {% endif %}
                                             <th>Venda</th>
-                                            <th>Margem</th>
+                                            {% if session.get('user_role') in ['owner', 'manager'] %}
+                                                <th>Margem</th>
+                                            {% endif %}
                                             <th class="text-center">Estoque</th>
                                             <th class="text-right">Ajuste Rápido</th>
                                         </tr>
@@ -136,16 +141,20 @@
                                                 <td>{{ v.variant_name }}</td>
                                                 <td><code>{{ v.sku }}</code></td>
                                                 <td>{{ v.barcode or '—' }}</td>
-                                                <td>{{ v.cost_price | currency }}</td>
+                                                {% if session.get('user_role') in ['owner', 'manager'] %}
+                                                    <td>{{ v.cost_price | currency }}</td>
+                                                {% endif %}
                                                 <td><strong>{{ v.price | currency }}</strong></td>
-                                                <td>
-                                                    <span class="{% if v.margin_percent > 30 %}text-success{% elif v.margin_percent > 15 %}text-warning{% else %}text-danger{% endif %}" {% if v.margin_percent < 0 %}title="Prejuízo: Preço de venda abaixo do custo!"{% endif %}>
-                                                        {{ v.margin_percent }}%
-                                                        {% if v.margin_percent < 0 %}
-                                                            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -1px; margin-left: 2px;"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-                                                        {% endif %}
-                                                    </span>
-                                                </td>
+                                                {% if session.get('user_role') in ['owner', 'manager'] %}
+                                                    <td>
+                                                        <span class="{% if v.margin_percent > 30 %}text-success{% elif v.margin_percent > 15 %}text-warning{% else %}text-danger{% endif %}" {% if v.margin_percent < 0 %}title="Prejuízo: Preço de venda abaixo do custo!"{% endif %}>
+                                                            {{ v.margin_percent }}%
+                                                            {% if v.margin_percent < 0 %}
+                                                                <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -1px; margin-left: 2px;"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                                                            {% endif %}
+                                                        </span>
+                                                    </td>
+                                                {% endif %}
                                                 <td class="text-center">
                                                     {% if v.stock_quantity == 0 %}
                                                         <span class="badge badge-danger">0 un</span>
@@ -158,6 +167,8 @@
                                                 <td class="text-right">
                                                     <div class="inline-actions-right">
                                                         <form method="POST" action="{{ url_for('stock.update_stock', variant_id=v.id) }}" class="quick-stock-form">
+                                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                                            <input type="hidden" name="expected_stock" value="{{ v.stock_quantity }}">
                                                             <input type="number" name="stock_quantity" value="{{ v.stock_quantity }}" min="0" class="quick-stock-input" required>
                                                             <input type="hidden" name="reason" value="Ajuste rápido pelo catálogo">
                                                             <button type="submit" class="btn-action btn-edit">Salvar</button>
@@ -196,13 +207,20 @@
             </div>
         {% endif %}
     {% else %}
-        <div class="empty-state-icon">
-            <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="m7.5 4.27 9 5.15"></path>
-                <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path>
-                <path d="m3.3 7 8.7 5 8.7-5"></path>
-                <path d="M12 22V12"></path>
-            </svg>
+        <div class="empty-state-card" style="margin: 1.25rem;">
+            <div class="empty-state-icon-box">
+                <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m7.5 4.27 9 5.15"></path>
+                    <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path>
+                    <path d="m3.3 7 8.7 5 8.7-5"></path>
+                    <path d="M12 22V12"></path>
+                </svg>
+            </div>
+            <h3>Nenhum produto encontrado</h3>
+            <p>Não há anúncios cadastrados ou correspondentes aos filtros selecionados no momento.</p>
+            {% if session.get('user_role') in ['owner', 'manager'] %}
+                <a href="{{ url_for('product.create_product') }}" class="btn-primary mt-1" style="margin-top: 1rem !important;">+ Cadastrar Produto</a>
+            {% endif %}
         </div>
     {% endif %}
 </div>

@@ -1,12 +1,14 @@
 /**
  * Remove o alerta com transição de opacidade e encolhimento vertical.
- * @param {HTMLElement} botao - O botão de fecho clicado.
+ * @param {HTMLElement} botao - O botão de fechar clicado.
  */
 function fecharAlerta(botao) {
     const alerta = botao.closest(".alert");
-    if (!alerta) return;
+    if (!alerta || alerta.dataset.closing === "true") return;
+    alerta.dataset.closing = "true";
 
-    alerta.style.transition = "opacity 0.2s ease, transform 0.2s ease, max-height 0.25s ease, margin 0.2s ease, padding 0.2s ease";
+    alerta.style.transition =
+        "opacity 0.2s ease, transform 0.2s ease, max-height 0.25s ease, margin 0.2s ease, padding 0.2s ease";
     alerta.style.opacity = "0";
     alerta.style.transform = "translateY(-6px)";
     alerta.style.maxHeight = alerta.offsetHeight + "px";
@@ -28,8 +30,55 @@ function fecharAlerta(botao) {
     }, 260);
 }
 
+/**
+ * Inicializa os steppers integrados nos formulários de ajuste rápido de estoque.
+ */
+function inicializarSteppersEstoque(contexto = document) {
+    const formularios = contexto.querySelectorAll(".quick-stock-form");
+
+    formularios.forEach((form) => {
+        const input = form.querySelector(".quick-stock-input");
+        if (!input || input.closest(".stepper-widget")) return;
+
+        const widget = document.createElement("div");
+        widget.className = "stepper-widget";
+        input.parentNode.insertBefore(widget, input);
+        widget.appendChild(input);
+
+        const arrows = document.createElement("div");
+        arrows.className = "stepper-arrows";
+        arrows.innerHTML = `
+            <button type="button" class="stepper-arrow up" title="Aumentar (+1)" aria-label="Aumentar 1 unidade" tabindex="-1">
+                <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>
+            </button>
+            <button type="button" class="stepper-arrow down" title="Diminuir (-1)" aria-label="Diminuir 1 unidade" tabindex="-1">
+                <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+        `;
+        widget.appendChild(arrows);
+
+        arrows.querySelector(".up").addEventListener("click", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const valorAtual = parseInt(input.value, 10) || 0;
+            input.value = valorAtual + 1;
+            input.dispatchEvent(new Event("input", { bubbles: true }));
+            input.dispatchEvent(new Event("change", { bubbles: true }));
+        });
+
+        arrows.querySelector(".down").addEventListener("click", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const valorAtual = parseInt(input.value, 10) || 0;
+            input.value = Math.max(0, valorAtual - 1);
+            input.dispatchEvent(new Event("input", { bubbles: true }));
+            input.dispatchEvent(new Event("change", { bubbles: true }));
+        });
+    });
+}
+
 document.addEventListener("DOMContentLoaded", () => {
-    // 1. Menu Mobile (Gaveta Lateral e Máscara de Fundo)
+    // 1. Menu Mobile (Gaveta Lateral, Overlay e tecla Escape)
     const mobileBtn = document.getElementById("mobile-menu-btn");
     const sidebar = document.getElementById("sidebar");
     const overlay = document.getElementById("sidebar-overlay");
@@ -37,12 +86,14 @@ document.addEventListener("DOMContentLoaded", () => {
     function abrirMenuMobile() {
         if (sidebar) sidebar.classList.add("is-open");
         if (overlay) overlay.classList.add("is-active");
+        if (mobileBtn) mobileBtn.setAttribute("aria-expanded", "true");
         document.body.style.overflow = "hidden";
     }
 
     function fecharMenuMobile() {
         if (sidebar) sidebar.classList.remove("is-open");
         if (overlay) overlay.classList.remove("is-active");
+        if (mobileBtn) mobileBtn.setAttribute("aria-expanded", "false");
         document.body.style.overflow = "";
     }
 
@@ -58,14 +109,19 @@ document.addEventListener("DOMContentLoaded", () => {
         overlay.addEventListener("click", fecharMenuMobile);
     }
 
-    // Fecha o menu ao redimensionar para ecrãs de computador
-    window.addEventListener("resize", () => {
-        if (window.innerWidth > 1024) {
+    document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && sidebar && sidebar.classList.contains("is-open")) {
             fecharMenuMobile();
         }
     });
 
-    // 2. Delegação de clique de fecho para alertas dinâmicos
+    window.addEventListener("resize", () => {
+        if (window.innerWidth > 1024 && sidebar && sidebar.classList.contains("is-open")) {
+            fecharMenuMobile();
+        }
+    });
+
+    // 2. Delegação única de clique para alertas dinâmicos
     document.addEventListener("click", (e) => {
         const btn = e.target.closest(".alert-close");
         if (btn) {
@@ -74,8 +130,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     // 3. Dispensar alertas automaticamente após 6 segundos
-    const alertas = document.querySelectorAll(".alert");
-    alertas.forEach((alerta) => {
+    document.querySelectorAll(".alert").forEach((alerta) => {
         setTimeout(() => {
             if (document.body.contains(alerta)) {
                 const btn = alerta.querySelector(".alert-close");
@@ -83,64 +138,75 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         }, 6000);
     });
-});
 
-/* ==========================================================================
-   STEPPER WIDGET INTEGRADO (ESTOQUE COM SETAS EMBUTIDAS)
-   ========================================================================== */
-function inicializarSteppersEstoque() {
-    const formularios = document.querySelectorAll('.quick-stock-form');
-
-    formularios.forEach((form) => {
-        // Limpa instâncias antigas se houver
-        const containerAntigo = form.querySelector('.stepper-container');
-        if (containerAntigo) {
-            const inp = containerAntigo.querySelector('.quick-stock-input');
-            if (inp) form.insertBefore(inp, containerAntigo);
-            containerAntigo.remove();
-        }
-
-        const input = form.querySelector('.quick-stock-input');
-        if (!input || input.closest('.stepper-widget')) return;
-
-        // Cria o bloco unificado (Widget)
-        const widget = document.createElement('div');
-        widget.className = 'stepper-widget';
-        input.parentNode.insertBefore(widget, input);
-        widget.appendChild(input);
-
-        // Cria a coluna de setinhas embutidas
-        const arrows = document.createElement('div');
-        arrows.className = 'stepper-arrows';
-        arrows.innerHTML = `
-            <button type="button" class="stepper-arrow up" title="Aumentar (+1)" tabindex="-1">▲</button>
-            <button type="button" class="stepper-arrow down" title="Diminuir (-1)" tabindex="-1">▼</button>
-        `;
-        widget.appendChild(arrows);
-
-        // Incremento (+1)
-        arrows.querySelector('.up').addEventListener('click', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            const valorAtual = parseInt(input.value, 10) || 0;
-            input.value = valorAtual + 1;
-            input.dispatchEvent(new Event('input', { bubbles: true }));
-            input.dispatchEvent(new Event('change', { bubbles: true }));
-        });
-
-        // Decremento (-1 com piso zero)
-        arrows.querySelector('.down').addEventListener('click', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            const valorAtual = parseInt(input.value, 10) || 0;
-            input.value = Math.max(0, valorAtual - 1);
-            input.dispatchEvent(new Event('input', { bubbles: true }));
-            input.dispatchEvent(new Event('change', { bubbles: true }));
+    // 4. Confirmação defensiva na exclusão de membros da equipe
+    document.querySelectorAll(".form-delete-member").forEach((form) => {
+        form.addEventListener("submit", (e) => {
+            const name = form.dataset.name || "este membro";
+            if (!confirm(`Tem certeza de que deseja remover o acesso de "${name}" desta loja?`)) {
+                e.preventDefault();
+            }
         });
     });
-}
 
-document.addEventListener('DOMContentLoaded', inicializarSteppersEstoque);
-document.addEventListener('click', () => {
-    setTimeout(inicializarSteppersEstoque, 120);
+    // 5. Inicialização única dos steppers de estoque presentes no DOM
+    inicializarSteppersEstoque(document);
+
+    // 6. Botão "Voltar" sem javascript: inline (tela 403 e utilitários)
+    const btnHistoryBack = document.getElementById("btn-history-back");
+    if (btnHistoryBack) {
+        btnHistoryBack.addEventListener("click", () => {
+            window.history.back();
+        });
+    }
+
+    // 7. Cópia e rotação defensiva do segredo de Webhook em /store/settings
+    const btnCopyWebhookSecret = document.getElementById("btn-copy-webhook-secret");
+    const inputWebhookSecret = document.getElementById("store-webhook-secret");
+    if (btnCopyWebhookSecret && inputWebhookSecret) {
+        btnCopyWebhookSecret.addEventListener("click", async () => {
+            const secretVal = inputWebhookSecret.value || "";
+            if (!secretVal) return;
+
+            let copiado = false;
+            try {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    await navigator.clipboard.writeText(secretVal);
+                    copiado = true;
+                }
+            } catch (_) {
+                copiado = false;
+            }
+
+            if (!copiado) {
+                inputWebhookSecret.select();
+                inputWebhookSecret.setSelectionRange(0, secretVal.length);
+                try {
+                    copiado = document.execCommand("copy");
+                } catch (_) {
+                    copiado = false;
+                }
+            }
+
+            if (copiado) {
+                const original = btnCopyWebhookSecret.textContent;
+                btnCopyWebhookSecret.textContent = "Copiado!";
+                setTimeout(() => {
+                    btnCopyWebhookSecret.textContent = original;
+                }, 1600);
+            }
+        });
+    }
+
+    document.querySelectorAll(".form-regenerate-secret").forEach((form) => {
+        form.addEventListener("submit", (e) => {
+            const confirmado = confirm(
+                "Tem certeza de que deseja regenerar o segredo de webhook da loja?\n\n" +
+                "Integrações externas configuradas com o segredo anterior deixarão de autenticar até serem atualizadas."
+            );
+            if (!confirmado) {
+                e.preventDefault();
+            }
+        });
+    });
 });

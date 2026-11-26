@@ -1,10 +1,12 @@
 {% extends 'layouts/admin_base.html' %}
+{% from 'partials/_channel_icon.html' import channel_icon %}
 {% block title %}Configurações da Loja{% endblock %}
 {% block page_title %}Configurações da Loja{% endblock %}
 
 {% block content %}
 <div class="form-container-sm">
     <form method="POST" enctype="multipart/form-data" action="{{ url_for('store.settings') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         
         <!-- Bloco 1: Dados Cadastrais da Empresa -->
         <div class="content-box mb-3">
@@ -35,7 +37,7 @@
             <div class="form-group mb-1">
                 <label for="logo">Logotipo da Loja (Máx 2MB)</label>
                 
-                <div class="store-logo-upload-wrapper mt-1">
+                <div class="mt-1">
                     <div class="simple-preview-container mb-2">
                         <div class="simple-preview-thumb" id="logo-preview-box">
                             {% if store and store.logo_url %}
@@ -75,8 +77,10 @@
                     {% if store and store.ml_user_id %}{% set canais_ativos = canais_ativos + 1 %}{% endif %}
                     {% if store and store.tiktok_shop_id %}{% set canais_ativos = canais_ativos + 1 %}{% endif %}
                     {% if store and store.aliexpress_seller_id %}{% set canais_ativos = canais_ativos + 1 %}{% endif %}
+                    {% if store and store.amazon_seller_id %}{% set canais_ativos = canais_ativos + 1 %}{% endif %}
+                    {% if store and store.shein_seller_id %}{% set canais_ativos = canais_ativos + 1 %}{% endif %}
                     <span class="badge-status {% if canais_ativos > 0 %}sync{% else %}warning{% endif %}">
-                        {{ canais_ativos }}/4 Canais Ativos
+                        {{ canais_ativos }}/6 Canais Ativos
                     </span>
                 </div>
             </div>
@@ -86,12 +90,8 @@
                 <div class="channel-integration-item">
                     <div class="channel-header-row">
                         <div class="channel-title-box">
-                            <span class="channel-avatar">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"></path>
-                                    <path d="M3 6h18"></path>
-                                    <path d="M16 10a4 4 0 0 1-8 0"></path>
-                                </svg>
+                            <span class="channel-avatar channel-icon-shopee">
+                                {{ channel_icon('shopee', 18, 2.0) }}
                             </span>
                             <div>
                                 <strong class="channel-name">Shopee</strong>
@@ -112,13 +112,8 @@
                 <div class="channel-integration-item">
                     <div class="channel-header-row">
                         <div class="channel-title-box">
-                            <span class="channel-avatar">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="m11 17 2 2a1 1 0 0 0 1.4 0l4.6-4.6a1 1 0 0 0 0-1.4l-2-2"></path>
-                                    <path d="m13 7-2-2a1 1 0 0 0-1.4 0L5 9.6a1 1 0 0 0 0 1.4l2 2"></path>
-                                    <path d="m15 11 2 2"></path>
-                                    <path d="m9 13 2 2"></path>
-                                </svg>
+                            <span class="channel-avatar channel-icon-mercadolivre">
+                                {{ channel_icon('mercadolivre', 18, 1.9) }}
                             </span>
                             <div>
                                 <strong class="channel-name">Mercado Livre</strong>
@@ -139,10 +134,8 @@
                 <div class="channel-integration-item">
                     <div class="channel-header-row">
                         <div class="channel-title-box">
-                            <span class="channel-avatar">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"></path>
-                                </svg>
+                            <span class="channel-avatar channel-icon-tiktok">
+                                {{ channel_icon('tiktok', 18, 2.1) }}
                             </span>
                             <div>
                                 <strong class="channel-name">TikTok Shop</strong>
@@ -163,12 +156,8 @@
                 <div class="channel-integration-item">
                     <div class="channel-header-row">
                         <div class="channel-title-box">
-                            <span class="channel-avatar">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <circle cx="12" cy="12" r="10"></circle>
-                                    <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"></path>
-                                    <path d="M2 12h20"></path>
-                                </svg>
+                            <span class="channel-avatar channel-icon-aliexpress">
+                                {{ channel_icon('aliexpress', 18, 2.0) }}
                             </span>
                             <div>
                                 <strong class="channel-name">AliExpress</strong>
@@ -184,10 +173,72 @@
                         <input type="text" id="aliexpress_seller_id" name="aliexpress_seller_id" value="{{ store.aliexpress_seller_id if store and store.aliexpress_seller_id else '' }}" class="form-control" placeholder="Ex: AE_STORE_88320">
                     </div>
                 </div>
+
+                <!-- Canal 5: Amazon -->
+                <div class="channel-integration-item">
+                    <div class="channel-header-row">
+                        <div class="channel-title-box">
+                            <span class="channel-avatar channel-icon-amazon">
+                                {{ channel_icon('amazon', 18, 2.0) }}
+                            </span>
+                            <div>
+                                <strong class="channel-name">Amazon</strong>
+                                <span class="channel-desc">Amazon Selling Partner API (SP-API)</span>
+                            </div>
+                        </div>
+                        <span class="badge-status {% if store and store.amazon_seller_id %}sync{% else %}warning{% endif %}">
+                            {% if store and store.amazon_seller_id %}Conectado{% else %}Pendente{% endif %}
+                        </span>
+                    </div>
+                    <div class="form-group mb-0">
+                        <label for="amazon_seller_id" style="font-size: 0.78rem;">Merchant Token / Seller ID (Amazon)</label>
+                        <input type="text" id="amazon_seller_id" name="amazon_seller_id" value="{{ store.amazon_seller_id if store and store.amazon_seller_id else '' }}" class="form-control" placeholder="Ex: A2EUQ1WTGCTBG2">
+                    </div>
+                </div>
+
+                <!-- Canal 6: Shein -->
+                <div class="channel-integration-item">
+                    <div class="channel-header-row">
+                        <div class="channel-title-box">
+                            <span class="channel-avatar channel-icon-shein">
+                                {{ channel_icon('shein', 18, 2.0) }}
+                            </span>
+                            <div>
+                                <strong class="channel-name">Shein</strong>
+                                <span class="channel-desc">Shein Open Platform API</span>
+                            </div>
+                        </div>
+                        <span class="badge-status {% if store and store.shein_seller_id %}sync{% else %}warning{% endif %}">
+                            {% if store and store.shein_seller_id %}Conectado{% else %}Pendente{% endif %}
+                        </span>
+                    </div>
+                    <div class="form-group mb-0">
+                        <label for="shein_seller_id" style="font-size: 0.78rem;">Supplier / Merchant ID (Shein)</label>
+                        <input type="text" id="shein_seller_id" name="shein_seller_id" value="{{ store.shein_seller_id if store and store.shein_seller_id else '' }}" class="form-control" placeholder="Ex: SHN_SUP_90412">
+                    </div>
+                </div>
             </div>
         </div>
 
         <button type="submit" class="btn-primary w-100" style="padding: 0.85rem; font-size: 1rem;">Salvar Todas as Configurações</button>
     </form>
+
+    <!-- Bloco 3: Chave Secreta de Autenticação de Webhooks -->
+    <div class="content-box mt-2">
+        <h2>Segurança de Webhooks (X-Webhook-Secret)</h2>
+        <p class="text-muted mb-2">
+            Envie esta chave no cabeçalho HTTP <code>X-Webhook-Secret</code> em toda chamada externa para <code>POST /orders/webhook/&lt;canal&gt;</code>.
+        </p>
+
+        <div class="webhook-secret-row">
+            <input type="text" id="store-webhook-secret" value="{{ store.webhook_secret if store else '' }}" class="form-control" readonly aria-label="Chave secreta de webhook">
+            <button type="button" class="btn-secondary" id="btn-copy-webhook-secret">Copiar Chave</button>
+        </div>
+
+        <form method="POST" action="{{ url_for('store.regenerate_webhook_secret') }}" class="form-regenerate-secret mt-2">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn-action btn-delete">Rotacionar Chave Secreta</button>
+        </form>
+    </div>
 </div>
 {% endblock %}

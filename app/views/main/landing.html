@@ -1,4 +1,5 @@
 {% extends 'layouts/base.html' %}
+{% from 'partials/_channel_icon.html' import channel_icon %}
 
 {% block title %}Stoppa Core — Hub Multicanal de E-commerce{% endblock %}
 
@@ -72,7 +73,7 @@
             </h1>
 
             <p class="hero-subtitle">
-                Centralize suas operações da <strong>Shopee, Mercado Livre, TikTok Shop e AliExpress</strong>. Vendeu em um canal, o saldo físico é abatido em todos os outros em tempo real.
+                Centralize suas operações da <strong>Shopee, Mercado Livre, TikTok Shop, AliExpress, Amazon e Shein</strong>. Vendeu em um canal, o saldo físico é abatido em todos os outros em tempo real.
             </p>
 
             <div class="hero-actions">
@@ -106,7 +107,6 @@
 
             <!-- MÓDULO 3A: Mockup com Borda Iluminada & Detalhes Operacionais -->
             <div class="hero-preview-window">
-                <div class="window-border-beam" aria-hidden="true"></div>
                 <div class="window-topbar">
                     <div class="window-dots">
                         <span class="dot-red"></span>
@@ -119,7 +119,7 @@
                     </div>
                     <div class="window-status">
                         <span class="status-pulse-dot"></span>
-                        <span class="status-text">Hub Sincronizado</span>
+                        <span>Hub Sincronizado</span>
                     </div>
                 </div>
 
@@ -130,7 +130,7 @@
                             <span class="mockup-hub-sub">Monitoramento em tempo real de produtos, saídas e patrimônio</span>
                         </div>
                         <div class="mockup-quick-badge">
-                            <span>4 Canais Ativos</span>
+                            <span>6 Canais Ativos</span>
                         </div>
                     </div>
 
@@ -292,9 +292,7 @@
                 <!-- Canal 1: Shopee -->
                 <div class="channel-card">
                     <div class="channel-icon-box icon-shopee">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>
-                        </svg>
+                        {{ channel_icon('shopee', 22, 2.0) }}
                     </div>
                     <div class="channel-meta">
                         <strong>Shopee</strong>
@@ -306,9 +304,7 @@
                 <!-- Canal 2: Mercado Livre -->
                 <div class="channel-card">
                     <div class="channel-icon-box icon-meli">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="m11 17 2 2a1 1 0 0 0 1.4 0l4.6-4.6a1 1 0 0 0 0-1.4l-2-2"/><path d="m13 7-2-2a1 1 0 0 0-1.4 0L5 9.6a1 1 0 0 0 0 1.4l2 2"/><path d="m15 11 2 2"/><path d="m9 13 2 2"/>
-                        </svg>
+                        {{ channel_icon('mercadolivre', 22, 1.9) }}
                     </div>
                     <div class="channel-meta">
                         <strong>Mercado Livre</strong>
@@ -320,9 +316,7 @@
                 <!-- Canal 3: TikTok Shop -->
                 <div class="channel-card">
                     <div class="channel-icon-box icon-tiktok">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"/>
-                        </svg>
+                        {{ channel_icon('tiktok', 22, 2.0) }}
                     </div>
                     <div class="channel-meta">
                         <strong>TikTok Shop</strong>
@@ -334,13 +328,35 @@
                 <!-- Canal 4: AliExpress -->
                 <div class="channel-card">
                     <div class="channel-icon-box icon-aliexpress">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>
-                        </svg>
+                        {{ channel_icon('aliexpress', 22, 2.0) }}
                     </div>
                     <div class="channel-meta">
                         <strong>AliExpress</strong>
                         <small>Seller Open Gateway</small>
+                    </div>
+                    <span class="channel-status-pill">Sincronizado</span>
+                </div>
+
+                <!-- Canal 5: Amazon -->
+                <div class="channel-card">
+                    <div class="channel-icon-box icon-amazon">
+                        {{ channel_icon('amazon', 22, 2.0) }}
+                    </div>
+                    <div class="channel-meta">
+                        <strong>Amazon</strong>
+                        <small>Selling Partner SP-API</small>
+                    </div>
+                    <span class="channel-status-pill">Sincronizado</span>
+                </div>
+
+                <!-- Canal 6: Shein -->
+                <div class="channel-card">
+                    <div class="channel-icon-box icon-shein">
+                        {{ channel_icon('shein', 22, 2.0) }}
+                    </div>
+                    <div class="channel-meta">
+                        <strong>Shein</strong>
+                        <small>Shein Open Platform API</small>
                     </div>
                     <span class="channel-status-pill">Sincronizado</span>
                 </div>
@@ -402,7 +418,7 @@
             <div class="section-header">
                 <span class="channels-label">Dúvidas Frequentes</span>
                 <h2 class="section-title">Perguntas Frequentes</h2>
-                <p class="section-subtitle">Tudo o que precisa de saber sobre a segurança, funcionamento e sincronização da sua loja.</p>
+                <p class="section-subtitle">Tudo o que você precisa saber sobre a segurança, funcionamento e sincronização da sua loja.</p>
             </div>
 
             <div class="faq-container">
@@ -414,7 +430,7 @@
                         </span>
                     </summary>
                     <div class="faq-answer">
-                        <p>Não. A integração é feita através dos identificadores das suas contas (como o Shop ID da Shopee, User ID do Mercado Livre ou Seller ID do AliExpress) diretamente no ecrã de configurações. O Stoppa Core gere todo o barramento técnico de dados sem que precise de programar.</p>
+                        <p>Não. A integração é feita através dos identificadores das suas contas (como o Shop ID da Shopee, User ID do Mercado Livre, Seller ID do AliExpress, Merchant Token da Amazon ou Supplier ID da Shein) diretamente na tela de configurações. O Stoppa Core gerencia todo o barramento técnico de dados sem que você precise programar.</p>
                     </div>
                 </details>
 
@@ -426,7 +442,7 @@
                         </span>
                     </summary>
                     <div class="faq-answer">
-                        <p>O Stoppa Core opera com controlo concorrente a nível de base de dados (WAL Mode). Quando uma venda é confirmada em qualquer canal, o saldo físico da variação é abatido e propagado em milissegundos para todos os outros marketplaces conectados, prevenindo que produtos sem stock físico continuem disponíveis.</p>
+                        <p>O Stoppa Core opera com controle concorrente em nível de banco de dados (WAL Mode). Quando uma venda é confirmada em qualquer canal, o saldo físico da variação é abatido e propagado em milissegundos para todos os outros marketplaces conectados, prevenindo que produtos sem estoque físico continuem disponíveis.</p>
                     </div>
                 </details>
 
@@ -438,7 +454,7 @@
                         </span>
                     </summary>
                     <div class="faq-answer">
-                        <p>Apenas se autorizar. O sistema conta com controlo de acessos baseado em cargos (RBAC). Operadores têm acesso apenas à conferência de stock e catálogo, enquanto relatórios financeiros, lucros e configurações sensíveis ficam isolados exclusivamente para administradores e proprietários.</p>
+                        <p>Apenas se autorizar. O sistema conta com controle de acessos baseado em cargos (RBAC). Operadores têm acesso apenas à conferência de estoque e catálogo, enquanto relatórios financeiros, lucros e configurações sensíveis ficam isolados exclusivamente para gerentes e proprietários.</p>
                     </div>
                 </details>
 
@@ -475,7 +491,7 @@
                     <span class="badge-pulse"></span>
                     <span>Comece Hoje Mesmo</span>
                 </div>
-                <h2>Pronto para assumir o controlo total da sua operação?</h2>
+                <h2>Pronto para assumir o controle total da sua operação?</h2>
                 <p>Elimine cancelamentos por stock furado e centralize todos os seus canais de venda numa plataforma veloz, segura e 100% blindada.</p>
                 <div class="cta-bottom-actions">
                     <a href="{{ url_for('auth.register') }}" class="btn-hero-primary">

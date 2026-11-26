@@ -9,6 +9,7 @@
         <p class="mb-2">Atualize suas informações básicas de identificação.</p>
 
         <form method="POST" action="{{ url_for('profile.index') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input type="hidden" name="action" value="update_info">
 
             <div class="form-group">
@@ -36,6 +37,7 @@
         <p class="mb-2">Recomendamos utilizar uma senha forte com letras e números.</p>
 
         <form method="POST" action="{{ url_for('profile.index') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input type="hidden" name="action" value="update_password">
 
             <div class="form-group">

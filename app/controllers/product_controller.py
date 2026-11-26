@@ -1,5 +1,5 @@
 import math
-from flask import Blueprint, render_template, request, redirect, url_for, session, flash
+from flask import Blueprint, render_template, request, redirect, url_for, session, flash, current_app
 from app.database import DatabaseConnection
 from app.middlewares.auth_middleware import login_required, role_required
 from app.models.product_model import Product
@@ -7,9 +7,38 @@ from app.models.variant_model import ProductVariant
 from app.models.stock_movement_model import StockMovement
 from app.models.category_model import Category
 from app.utils.upload import salvar_imagem_produto, remover_imagem_produto
-from app.utils.helpers import converter_numero
+from app.utils.helpers import converter_numero, parse_inteiro_estrito
 
 product_bp = Blueprint("product", __name__, url_prefix="/products")
+
+
+def _extrair_grade_variantes(prefixo: str = "") -> list:
+    row_ids = request.form.getlist(f"{prefixo}variant_row_id[]")
+    v_names = request.form.getlist(f"{prefixo}variant_name[]")
+    v_skus = request.form.getlist(f"{prefixo}variant_sku[]")
+    v_barcodes = request.form.getlist(f"{prefixo}variant_barcode[]")
+    v_costs = request.form.getlist(f"{prefixo}variant_cost[]")
+    v_prices = request.form.getlist(f"{prefixo}variant_price[]")
+    v_stocks = request.form.getlist(f"{prefixo}variant_stock[]")
+    v_min_stocks = request.form.getlist(f"{prefixo}variant_min_stock[]")
+
+    total_linhas = max(len(v_skus), len(v_names), len(v_prices), len(row_ids), 0)
+    grade = []
+    for i in range(total_linhas):
+        grade.append(
+            {
+                "row_id": row_ids[i] if i < len(row_ids) else f"{prefixo or 'row_'}{i}",
+                "name": v_names[i] if i < len(v_names) else "",
+                "sku": v_skus[i] if i < len(v_skus) else "",
+                "barcode": v_barcodes[i] if i < len(v_barcodes) else "",
+                "cost": v_costs[i] if i < len(v_costs) else "0,00",
+                "price": v_prices[i] if i < len(v_prices) else "",
+                "stock": v_stocks[i] if i < len(v_stocks) else "0",
+                "min_stock": v_min_stocks[i] if i < len(v_min_stocks) else "5",
+            }
+        )
+    return grade
+
 
 @product_bp.route("/")
 @login_required
@@ -28,8 +57,12 @@ def list_products():
 
     offset = (pagina - 1) * por_pagina
     products = Product.listar_por_loja(
-        store_id, busca=busca, category_id=cat_id, status=status,
-        limite=por_pagina, offset=offset
+        store_id,
+        busca=busca,
+        category_id=cat_id,
+        status=status,
+        limite=por_pagina,
+        offset=offset,
     )
     categories = Category.listar_por_loja(store_id)
 
@@ -39,8 +72,9 @@ def list_products():
         categories=categories,
         pagina=pagina,
         total_paginas=total_paginas,
-        total_itens=total_itens
+        total_itens=total_itens,
     )
+
 
 @product_bp.route("/novo", methods=["GET", "POST"])
 @login_required
@@ -65,39 +99,21 @@ def create_product():
         is_active = converter_numero(request.form.get("is_active"), int, 1)
 
         has_variants = request.form.get("has_variants") == "1"
+        grid_variants = _extrair_grade_variantes("")
 
-        row_ids = request.form.getlist("variant_row_id[]")
-        v_names = request.form.getlist("variant_name[]")
-        v_skus = request.form.getlist("variant_sku[]")
-        v_barcodes = request.form.getlist("variant_barcode[]")
-        v_costs = request.form.getlist("variant_cost[]")
-        v_prices = request.form.getlist("variant_price[]")
-        v_stocks = request.form.getlist("variant_stock[]")
-        v_min_stocks = request.form.getlist("variant_min_stock[]")
-
-        grid_variants = []
-        for i in range(len(v_skus)):
-            grid_variants.append({
-                "row_id": row_ids[i] if i < len(row_ids) else f"row_{i}",
-                "name": v_names[i] if i < len(v_names) else "",
-                "sku": v_skus[i] if i < len(v_skus) else "",
-                "barcode": v_barcodes[i] if i < len(v_barcodes) else "",
-                "cost": v_costs[i] if i < len(v_costs) else "0,00",
-                "price": v_prices[i] if i < len(v_prices) else "",
-                "stock": v_stocks[i] if i < len(v_stocks) else "0",
-                "min_stock": v_min_stocks[i] if i < len(v_min_stocks) else "5"
-            })
-
-        if not name:
-            flash("O nome do produto é obrigatório.", "danger")
+        def _render_erro():
             categories = Category.listar_por_loja(store_id)
             return render_template(
                 "products/form.html",
                 product=None,
                 categories=categories,
                 form_data=request.form,
-                grid_variants=grid_variants
+                grid_variants=grid_variants,
             )
+
+        if not name:
+            flash("O nome do produto é obrigatório.", "danger")
+            return _render_erro()
 
         variantes = []
         fotos_criadas = []
@@ -108,23 +124,31 @@ def create_product():
                 barcode = request.form.get("simple_barcode", "").strip()
                 price = converter_numero(request.form.get("simple_price"), float, 0.0)
                 cost_price = converter_numero(request.form.get("simple_cost_price"), float, 0.0)
-                stock_quantity = converter_numero(request.form.get("simple_stock"), int, 0)
-                min_stock = max(1, converter_numero(request.form.get("simple_min_stock"), int, 5))
+                stock_quantity = parse_inteiro_estrito(
+                    request.form.get("simple_stock", "0"),
+                    nome_campo="estoque inicial",
+                    permitir_zero=True,
+                )
+                min_stock = max(
+                    1,
+                    parse_inteiro_estrito(
+                        request.form.get("simple_min_stock", "5"),
+                        nome_campo="estoque mínimo",
+                        permitir_zero=False,
+                    ),
+                )
 
                 if not sku:
                     flash("O SKU é obrigatório para o produto simples.", "danger")
-                    categories = Category.listar_por_loja(store_id)
-                    return render_template("products/form.html", product=None, categories=categories, form_data=request.form)
+                    return _render_erro()
 
                 if price <= 0:
                     flash("O preço de venda deve ser superior a zero.", "danger")
-                    categories = Category.listar_por_loja(store_id)
-                    return render_template("products/form.html", product=None, categories=categories, form_data=request.form)
+                    return _render_erro()
 
                 if ProductVariant.sku_existe(sku, store_id=store_id):
-                    flash(f"O SKU '{sku}' já está registado noutro produto desta loja.", "danger")
-                    categories = Category.listar_por_loja(store_id)
-                    return render_template("products/form.html", product=None, categories=categories, form_data=request.form)
+                    flash(f"O SKU '{sku}' já está cadastrado em outro produto desta loja.", "danger")
+                    return _render_erro()
 
                 img_file = request.files.get("simple_image")
                 img_url = None
@@ -143,66 +167,65 @@ def create_product():
                         price=price,
                         stock_quantity=stock_quantity,
                         min_stock=min_stock,
-                        image_url=img_url
+                        image_url=img_url,
                     )
                 )
-                
             else:
                 skus_vistos = set()
-                for i in range(len(v_skus)):
-                    sku = v_skus[i].strip().upper()
+                for linha in grid_variants:
+                    sku = linha["sku"].strip().upper()
+                    v_name_raw = linha["name"].strip()
+                    v_price_raw = linha["price"].strip()
+
                     if not sku:
+                        if v_name_raw or v_price_raw:
+                            flash(
+                                f"Informe o SKU da variação '{v_name_raw or 'sem nome'}' antes de salvar.",
+                                "danger",
+                            )
+                            for fc in fotos_criadas:
+                                remover_imagem_produto(fc)
+                            return _render_erro()
                         continue
 
                     if sku in skus_vistos:
                         flash(f"SKU duplicado na lista de variações: {sku}", "danger")
                         for fc in fotos_criadas:
                             remover_imagem_produto(fc)
-                        categories = Category.listar_por_loja(store_id)
-                        return render_template(
-                            "products/form.html",
-                            product=None,
-                            categories=categories,
-                            form_data=request.form,
-                            grid_variants=grid_variants
-                        )
+                        return _render_erro()
                     skus_vistos.add(sku)
 
                     if ProductVariant.sku_existe(sku, store_id=store_id):
                         flash(f"O SKU '{sku}' já está cadastrado em outro produto desta loja.", "danger")
                         for fc in fotos_criadas:
                             remover_imagem_produto(fc)
-                        categories = Category.listar_por_loja(store_id)
-                        return render_template(
-                            "products/form.html",
-                            product=None,
-                            categories=categories,
-                            form_data=request.form,
-                            grid_variants=grid_variants
-                        )
+                        return _render_erro()
 
-                    v_price = converter_numero(v_prices[i], float, 0.0) if i < len(v_prices) else 0.0
+                    v_price = converter_numero(v_price_raw, float, 0.0)
                     if v_price <= 0:
                         flash(f"O preço de venda da variação '{sku}' deve ser superior a zero.", "danger")
                         for fc in fotos_criadas:
                             remover_imagem_produto(fc)
-                        categories = Category.listar_por_loja(store_id)
-                        return render_template(
-                            "products/form.html",
-                            product=None,
-                            categories=categories,
-                            form_data=request.form,
-                            grid_variants=grid_variants
-                        )
+                        return _render_erro()
 
-                    row_id = row_ids[i] if i < len(row_ids) else f"row_{i}"
-                    v_name = v_names[i].strip() if i < len(v_names) else "Variação"
-                    v_barcode = v_barcodes[i].strip() if i < len(v_barcodes) else ""
-                    v_cost = converter_numero(v_costs[i], float, 0.0) if i < len(v_costs) else 0.0
-                    v_stock = converter_numero(v_stocks[i], int, 0) if i < len(v_stocks) else 0
-                    v_min = max(1, converter_numero(v_min_stocks[i], int, 5)) if i < len(v_min_stocks) else 5
+                    v_name = v_name_raw or "Variação"
+                    v_barcode = linha["barcode"].strip()
+                    v_cost = converter_numero(linha["cost"], float, 0.0)
+                    v_stock = parse_inteiro_estrito(
+                        linha["stock"] or "0",
+                        nome_campo=f"estoque da variação '{sku}'",
+                        permitir_zero=True,
+                    )
+                    v_min = max(
+                        1,
+                        parse_inteiro_estrito(
+                            linha["min_stock"] or "5",
+                            nome_campo=f"estoque mínimo da variação '{sku}'",
+                            permitir_zero=False,
+                        ),
+                    )
 
-                    img_file = request.files.get(f"variant_image_{row_id}")
+                    img_file = request.files.get(f"variant_image_{linha['row_id']}")
                     img_url = None
                     if img_file and img_file.filename != "":
                         img_url = salvar_imagem_produto(img_file, prefixo="var")
@@ -217,39 +240,25 @@ def create_product():
                             variant_name=v_name,
                             cost_price=v_cost,
                             price=v_price,
-                            stock_quantity=v_stock,   # <-- Deve ser v_stock
-                            min_stock=v_min,          # <-- Deve ser v_min
-                            image_url=img_url
+                            stock_quantity=v_stock,
+                            min_stock=v_min,
+                            image_url=img_url,
                         )
                     )
 
                 if len(variantes) == 0:
                     flash("Adicione pelo menos uma variação válida com SKU preenchido.", "danger")
-                    categories = Category.listar_por_loja(store_id)
-                    return render_template(
-                        "products/form.html",
-                        product=None,
-                        categories=categories,
-                        form_data=request.form,
-                        grid_variants=grid_variants
-                    )
+                    return _render_erro()
 
         except ValueError as ve:
             for fc in fotos_criadas:
                 remover_imagem_produto(fc)
             flash(str(ve), "danger")
-            categories = Category.listar_por_loja(store_id)
-            return render_template(
-                "products/form.html",
-                product=None,
-                categories=categories,
-                form_data=request.form,
-                grid_variants=grid_variants
-            )
+            return _render_erro()
 
         try:
             user_id = session.get("user_id")
-            with DatabaseConnection() as conn:
+            with DatabaseConnection(immediate=True) as conn:
                 cursor = conn.cursor()
                 produto = Product(
                     store_id=store_id,
@@ -261,7 +270,7 @@ def create_product():
                     width_cm=width_cm,
                     height_cm=height_cm,
                     is_active=is_active,
-                    variants=variantes
+                    variants=variantes,
                 )
                 produto.salvar(cursor=cursor)
 
@@ -274,26 +283,21 @@ def create_product():
                             quantity=v.stock_quantity,
                             previous_stock=0,
                             resulting_stock=v.stock_quantity,
-                            reason="Estoque inicial no cadastro"
+                            reason="Estoque inicial no cadastro",
                         ).salvar(cursor=cursor)
 
             flash(f"Produto '{name}' cadastrado com sucesso!", "success")
             return redirect(url_for("product.list_products"))
-        except Exception as e:
+        except Exception:
             for fc in fotos_criadas:
                 remover_imagem_produto(fc)
-            flash(f"Erro ao cadastrar o produto: {e}", "danger")
-            categories = Category.listar_por_loja(store_id)
-            return render_template(
-                "products/form.html",
-                product=None,
-                categories=categories,
-                form_data=request.form,
-                grid_variants=grid_variants
-            )
+            current_app.logger.exception("Erro interno ao cadastrar produto.")
+            flash("Não foi possível cadastrar o produto no momento. Tente novamente.", "danger")
+            return _render_erro()
 
     categories = Category.listar_por_loja(store_id)
     return render_template("products/form.html", product=None, categories=categories)
+
 
 @product_bp.route("/<int:product_id>/editar", methods=["GET", "POST"])
 @login_required
@@ -308,11 +312,22 @@ def edit_product(product_id):
 
     if request.method == "POST":
         user_id = session.get("user_id")
-        nome_editado = request.form.get("name", "").strip()
+        new_grid_variants = _extrair_grade_variantes("new_")
 
+        def _render_erro_edicao():
+            categories = Category.listar_por_loja(store_id)
+            return render_template(
+                "products/form.html",
+                product=produto,
+                categories=categories,
+                form_data=request.form,
+                new_grid_variants=new_grid_variants,
+            )
+
+        nome_editado = request.form.get("name", "").strip()
         if not nome_editado:
             flash("O nome do produto não pode ficar em branco.", "danger")
-            return redirect(url_for("product.edit_product", product_id=product_id))
+            return _render_erro_edicao()
 
         produto.name = nome_editado
 
@@ -330,6 +345,8 @@ def edit_product(product_id):
         produto.height_cm = converter_numero(request.form.get("height_cm"), float, 0.0)
         produto.is_active = converter_numero(request.form.get("is_active"), int, 1)
 
+        # Exclui os IDs das variações deste próprio anúncio da busca externa (permite swap de SKUs)
+        ids_proprias = [pv.id for pv in produto.variants if pv.id is not None]
         todos_skus = set()
 
         for v in produto.variants:
@@ -337,56 +354,65 @@ def edit_product(product_id):
             v_name = request.form.get(f"v_name_{v_id}", "").strip()
             if not v_name:
                 flash(f"O nome da variação (SKU: {v.sku}) não pode ficar em branco.", "danger")
-                return redirect(url_for("product.edit_product", product_id=product_id))
+                return _render_erro_edicao()
 
             novo_sku = request.form.get(f"v_sku_{v_id}", v.sku).strip().upper()
             if not novo_sku:
                 flash("O SKU de todas as variações deve ser preenchido.", "danger")
-                return redirect(url_for("product.edit_product", product_id=product_id))
+                return _render_erro_edicao()
             if novo_sku in todos_skus:
                 flash(f"SKU repetido no formulário de edição: '{novo_sku}'.", "danger")
-                return redirect(url_for("product.edit_product", product_id=product_id))
+                return _render_erro_edicao()
             todos_skus.add(novo_sku)
 
-            if ProductVariant.sku_existe(novo_sku, store_id=store_id, exclude_variant_id=v.id):
-                flash(f"O SKU '{novo_sku}' já está registado noutro produto da loja.", "danger")
-                return redirect(url_for("product.edit_product", product_id=product_id))
+            if ProductVariant.sku_existe(novo_sku, store_id=store_id, exclude_variant_ids=ids_proprias):
+                flash(f"O SKU '{novo_sku}' já está cadastrado em outro produto da loja.", "danger")
+                return _render_erro_edicao()
 
             v_price = converter_numero(request.form.get(f"v_price_{v_id}"), float, 0.0)
             if v_price <= 0:
                 flash(f"O preço de venda da variação '{novo_sku}' deve ser superior a zero.", "danger")
-                return redirect(url_for("product.edit_product", product_id=product_id))
+                return _render_erro_edicao()
 
-        new_skus = request.form.getlist("new_variant_sku[]")
-        new_prices = request.form.getlist("new_variant_price[]")
-        new_names = request.form.getlist("new_variant_name[]")
+        novas_linhas_validas = []
+        for linha in new_grid_variants:
+            n_sku = linha["sku"].strip().upper()
+            n_name_raw = linha["name"].strip()
+            n_price_raw = linha["price"].strip()
 
-        for i, n_sku_raw in enumerate(new_skus):
-            n_sku = n_sku_raw.strip().upper()
             if not n_sku:
+                if n_name_raw or n_price_raw:
+                    flash(
+                        f"Informe o SKU da nova variação '{n_name_raw or 'sem nome'}' ou remova a linha vazia.",
+                        "danger",
+                    )
+                    return _render_erro_edicao()
                 continue
+
             if n_sku in todos_skus:
                 flash(f"O SKU '{n_sku}' de uma nova variação conflita com outra variação deste anúncio.", "danger")
-                return redirect(url_for("product.edit_product", product_id=product_id))
+                return _render_erro_edicao()
             todos_skus.add(n_sku)
 
-            if ProductVariant.sku_existe(n_sku, store_id=store_id):
+            if ProductVariant.sku_existe(n_sku, store_id=store_id, exclude_variant_ids=ids_proprias):
                 flash(f"O SKU '{n_sku}' da nova variação já pertence a outro produto da loja.", "danger")
-                return redirect(url_for("product.edit_product", product_id=product_id))
+                return _render_erro_edicao()
 
-            n_price = converter_numero(new_prices[i], float, 0.0) if i < len(new_prices) else 0.0
+            n_price = converter_numero(n_price_raw, float, 0.0)
             if n_price <= 0:
                 flash(f"O preço de venda da nova variação '{n_sku}' deve ser superior a zero.", "danger")
-                return redirect(url_for("product.edit_product", product_id=product_id))
+                return _render_erro_edicao()
 
-        total_previsto = len(produto.variants) + len([s for s in new_skus if s.strip()])
+            novas_linhas_validas.append(linha)
+
+        total_previsto = len(produto.variants) + len(novas_linhas_validas)
         if total_previsto == 0:
             flash("O anúncio deve conter pelo menos uma variação válida preenchida.", "danger")
-            return redirect(url_for("product.edit_product", product_id=product_id))
+            return _render_erro_edicao()
 
         fotos_novas_criadas = []
         fotos_antigas_para_remover = []
-        movimentacoes_pendentes = []
+        ajustes_estoque_solicitados = {}
 
         try:
             for v in produto.variants:
@@ -396,22 +422,33 @@ def edit_product(product_id):
                 v.barcode = request.form.get(f"v_barcode_{v_id}", "").strip() or None
                 v.cost_price = converter_numero(request.form.get(f"v_cost_{v_id}"), float, v.cost_price)
                 v.price = converter_numero(request.form.get(f"v_price_{v_id}"), float, v.price)
-                v.min_stock = max(1, converter_numero(request.form.get(f"v_min_{v_id}"), int, v.min_stock))
+                v.min_stock = max(
+                    1,
+                    parse_inteiro_estrito(
+                        request.form.get(f"v_min_{v_id}", str(v.min_stock)),
+                        nome_campo=f"estoque mínimo ({v.sku})",
+                        permitir_zero=False,
+                    ),
+                )
 
-                novo_stock = converter_numero(request.form.get(f"v_stock_{v_id}"), int, v.stock_quantity)
-                if novo_stock != v.stock_quantity:
-                    diferenca = novo_stock - v.stock_quantity
-                    tipo = "entrada" if diferenca > 0 else "saida"
-                    estoque_antigo = v.stock_quantity
-                    v.stock_quantity = novo_stock
-                    movimentacoes_pendentes.append({
-                        "variant": v,
-                        "type": tipo,
-                        "qty": abs(diferenca),
-                        "prev": estoque_antigo,
-                        "res": novo_stock,
-                        "reason": "Ajuste na tela de edição do produto"
-                    })
+                novo_stock = parse_inteiro_estrito(
+                    request.form.get(f"v_stock_{v_id}", str(v.stock_quantity)),
+                    nome_campo=f"estoque ({v.sku})",
+                    permitir_zero=True,
+                )
+                raw_orig = request.form.get(f"v_stock_orig_{v_id}")
+                orig_stock = (
+                    parse_inteiro_estrito(raw_orig, nome_campo=f"estoque original ({v.sku})", permitir_zero=True)
+                    if raw_orig is not None and str(raw_orig).strip() != ""
+                    else None
+                )
+
+                # Só altera estoque se o usuário realmente modificou o campo na tela (evita sobrescrever vendas por webhook)
+                if orig_stock is None:
+                    if novo_stock != v.stock_quantity:
+                        ajustes_estoque_solicitados[v.id] = (novo_stock, None)
+                elif novo_stock != orig_stock:
+                    ajustes_estoque_solicitados[v.id] = (novo_stock, orig_stock)
 
                 remover_foto = request.form.get(f"v_remove_image_{v_id}") == "1"
                 img_file = request.files.get(f"v_image_{v_id}")
@@ -427,29 +464,28 @@ def edit_product(product_id):
                     fotos_antigas_para_remover.append(v.image_url)
                     v.image_url = None
 
-            new_row_ids = request.form.getlist("new_variant_row_id[]")
-            new_barcodes = request.form.getlist("new_variant_barcode[]")
-            new_costs = request.form.getlist("new_variant_cost[]")
-            new_stocks = request.form.getlist("new_variant_stock[]")
-            new_mins = request.form.getlist("new_variant_min_stock[]")
-
             novas_variantes_pendentes = []
-            for i in range(len(new_skus)):
-                n_sku = new_skus[i].strip().upper()
-                if not n_sku:
-                    continue
+            for linha in novas_linhas_validas:
+                n_sku = linha["sku"].strip().upper()
+                n_name = linha["name"].strip() or "Variação"
+                n_barcode = linha["barcode"].strip()
+                n_cost = converter_numero(linha["cost"], float, 0.0)
+                n_price = converter_numero(linha["price"], float, 0.0)
+                n_stock = parse_inteiro_estrito(
+                    linha["stock"] or "0",
+                    nome_campo=f"estoque inicial ({n_sku})",
+                    permitir_zero=True,
+                )
+                n_min = max(
+                    1,
+                    parse_inteiro_estrito(
+                        linha["min_stock"] or "5",
+                        nome_campo=f"estoque mínimo ({n_sku})",
+                        permitir_zero=False,
+                    ),
+                )
 
-                n_row_id = new_row_ids[i] if i < len(new_row_ids) else f"new_{i}"
-                n_name = new_names[i].strip() if i < len(new_names) else "Variação"
-                if not n_name:
-                    n_name = "Variação"
-                n_barcode = new_barcodes[i].strip() if i < len(new_barcodes) else ""
-                n_cost = converter_numero(new_costs[i], float, 0.0) if i < len(new_costs) else 0.0
-                n_price = converter_numero(new_prices[i], float, 0.0) if i < len(new_prices) else 0.0
-                n_stock = converter_numero(new_stocks[i], int, 0) if i < len(new_stocks) else 0
-                n_min = max(1, converter_numero(new_mins[i], int, 5)) if i < len(new_mins) else 5
-
-                n_img_file = request.files.get(f"new_variant_image_{n_row_id}")
+                n_img_file = request.files.get(f"new_variant_image_{linha['row_id']}")
                 n_img = None
                 if n_img_file and n_img_file.filename != "":
                     n_img = salvar_imagem_produto(n_img_file, prefixo="var")
@@ -466,20 +502,52 @@ def edit_product(product_id):
                         price=n_price,
                         stock_quantity=n_stock,
                         min_stock=n_min,
-                        image_url=n_img
+                        image_url=n_img,
                     )
                 )
         except ValueError as ve:
             for fn in fotos_novas_criadas:
                 remover_imagem_produto(fn)
             flash(str(ve), "danger")
-            return redirect(url_for("product.edit_product", product_id=product_id))
+            return _render_erro_edicao()
 
         try:
-            with DatabaseConnection() as conn:
+            with DatabaseConnection(immediate=True) as conn:
                 cursor = conn.cursor()
-                
-                # Salva alterações do produto principal e variações existentes
+
+                # Verifica saldo real dentro da transação BEGIN IMMEDIATE antes de salvar
+                movimentacoes_pendentes = []
+                for v in produto.variants:
+                    cursor.execute("SELECT stock_quantity FROM product_variants WHERE id = ?", (v.id,))
+                    live_row = cursor.fetchone()
+                    live_stock = int(live_row["stock_quantity"]) if live_row else v.stock_quantity
+
+                    if v.id in ajustes_estoque_solicitados:
+                        novo_stock, orig_stock = ajustes_estoque_solicitados[v.id]
+                        if orig_stock is not None and live_stock != orig_stock:
+                            raise ValueError(
+                                f"O estoque do SKU '{v.sku}' foi alterado concorrentemente para {live_stock} un "
+                                f"enquanto você editava o produto. Recarregue a página antes de ajustar o saldo."
+                            )
+                        if novo_stock != live_stock:
+                            diferenca = novo_stock - live_stock
+                            v.stock_quantity = novo_stock
+                            movimentacoes_pendentes.append(
+                                {
+                                    "variant": v,
+                                    "type": "ajuste",
+                                    "qty": abs(diferenca),
+                                    "prev": live_stock,
+                                    "res": novo_stock,
+                                    "reason": "Ajuste na tela de edição do produto",
+                                }
+                            )
+                        else:
+                            v.stock_quantity = live_stock
+                    else:
+                        # Preserva o saldo atualizado em tempo real (ex.: venda por webhook)
+                        v.stock_quantity = live_stock
+
                 produto.salvar(cursor=cursor)
 
                 for mov in movimentacoes_pendentes:
@@ -490,14 +558,13 @@ def edit_product(product_id):
                         quantity=mov["qty"],
                         previous_stock=mov["prev"],
                         resulting_stock=mov["res"],
-                        reason=mov["reason"]
+                        reason=mov["reason"],
                     ).salvar(cursor=cursor)
 
-                # Salva e anexa novas variações pendentes ao produto
                 for nv in novas_variantes_pendentes:
                     nv.salvar(cursor=cursor)
-                    produto.variants.append(nv)  # <--- Sincronização em memória
-                    
+                    produto.variants.append(nv)
+
                     if nv.stock_quantity > 0:
                         StockMovement(
                             variant_id=nv.id,
@@ -506,21 +573,30 @@ def edit_product(product_id):
                             quantity=nv.stock_quantity,
                             previous_stock=0,
                             resulting_stock=nv.stock_quantity,
-                            reason="Estoque inicial da nova variação"
+                            reason="Estoque inicial da nova variação",
                         ).salvar(cursor=cursor)
 
-                flash("Produto atualizado com sucesso!", "success")
-                return redirect(url_for("product.list_products"))
+            for foto_antiga in fotos_antigas_para_remover:
+                remover_imagem_produto(foto_antiga)
 
-        except Exception as e:
-            # Rollback físico de segurança: remove imagens novas caso o SQLite falhe
+            flash("Produto atualizado com sucesso!", "success")
+            return redirect(url_for("product.list_products"))
+
+        except ValueError as ve:
             for fn in fotos_novas_criadas:
                 remover_imagem_produto(fn)
-            flash(f"Erro interno ao atualizar produto: {str(e)}", "danger")
-            return redirect(url_for("product.edit_product", product_id=product_id))
+            flash(str(ve), "warning")
+            return _render_erro_edicao()
+        except Exception:
+            for fn in fotos_novas_criadas:
+                remover_imagem_produto(fn)
+            current_app.logger.exception("Erro interno ao atualizar produto.")
+            flash("Não foi possível atualizar o produto no momento. Tente novamente.", "danger")
+            return _render_erro_edicao()
 
     categories = Category.listar_por_loja(store_id)
     return render_template("products/form.html", product=produto, categories=categories)
+
 
 @product_bp.route("/variant/<int:variant_id>/excluir", methods=["POST"])
 @login_required
@@ -533,24 +609,21 @@ def delete_variant(variant_id):
         flash("Variação não encontrada.", "danger")
         return redirect(url_for("product.list_products"))
 
-    # 1. Impede deixar o anúncio sem variações
     total_variantes = ProductVariant.contar_por_produto(variant.product_id)
     if total_variantes <= 1:
         flash("Não é possível excluir esta variação. O anúncio deve manter pelo menos uma variação ativa.", "warning")
         return redirect(url_for("product.edit_product", product_id=variant.product_id))
 
-    # 2. Impede exclusão se houver histórico de movimentações de estoque
     total_movimentos = StockMovement.contar_por_variante(variant.id, store_id)
     if total_movimentos > 0:
         flash(
             f"Não é possível excluir a variação '{variant.variant_name}' ({variant.sku}) pois existem "
             f"{total_movimentos} movimentação(ões) registradas no histórico de auditoria. "
             "Para retirar o item de circulação, ajuste o saldo de estoque para 0.",
-            "danger"
+            "danger",
         )
         return redirect(url_for("product.edit_product", product_id=variant.product_id))
 
-    # 3. Executa a exclusão segura
     sucesso = ProductVariant.excluir(variant_id, store_id)
     if sucesso:
         flash(f"Variação '{variant.variant_name}' ({variant.sku}) excluída com sucesso.", "info")
@@ -559,6 +632,7 @@ def delete_variant(variant_id):
 
     return redirect(url_for("product.edit_product", product_id=variant.product_id))
 
+
 @product_bp.route("/<int:product_id>/excluir", methods=["POST"])
 @login_required
 @role_required(["owner"])
@@ -566,9 +640,20 @@ def delete_product(product_id):
     store_id = session.get("store_id")
     produto = Product.buscar_por_id(product_id, store_id)
 
-    if produto:
-        Product.excluir(product_id, store_id)
-        flash(f"Produto '{produto.name}' excluído com sucesso.", "info")
-    else:
+    if not produto:
         flash("Produto não encontrado.", "danger")
+        return redirect(url_for("product.list_products"))
+
+    total_movs, total_orders = ProductVariant.contar_historico_produto(product_id, store_id)
+    if total_movs > 0 or total_orders > 0:
+        flash(
+            f"Não é possível excluir '{produto.name}' pois existem {total_movs} registro(s) na auditoria de estoque "
+            f"e {total_orders} item(ns) em pedidos vinculados. Para preservar a rastreabilidade, edite o anúncio e "
+            "altere o status para 'Inativo (Pausado)'.",
+            "danger",
+        )
+        return redirect(url_for("product.list_products"))
+
+    Product.excluir(product_id, store_id)
+    flash(f"Produto '{produto.name}' excluído com sucesso.", "info")
     return redirect(url_for("product.list_products"))

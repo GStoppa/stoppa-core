@@ -11,6 +11,7 @@
                 <p class="mb-2">Atualize o nome da categoria selecionada.</p>
 
                 <form method="POST" action="{{ url_for('category.edit_category', category_id=category_to_edit.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div class="form-group">
                         <label for="name">Nome da Categoria *</label>
                         <input type="text" id="name" name="name" value="{{ category_to_edit.name }}" class="form-control" placeholder="Ex: Vestuário" required autofocus>
@@ -28,6 +29,7 @@
                 <p class="mb-2">Organize o catálogo de produtos da sua loja.</p>
 
                 <form method="POST" action="{{ url_for('category.create_category') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div class="form-group">
                         <label for="name">Nome da Categoria *</label>
                         <input type="text" id="name" name="name" class="form-control" placeholder="Ex: Vestuário" required autofocus>
@@ -74,6 +76,7 @@
                                         <div class="inline-actions-right">
                                             <a href="{{ url_for('category.edit_category', category_id=cat.id) }}" class="btn-action btn-edit">Editar</a>
                                             <form method="POST" action="{{ url_for('category.delete_category', category_id=cat.id) }}" class="inline-actions form-delete-category" data-name="{{ cat.name }}">
+                                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                                 <button type="submit" class="btn-action btn-delete">Excluir</button>
                                             </form>
                                         </div>

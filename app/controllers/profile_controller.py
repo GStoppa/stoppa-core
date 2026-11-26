@@ -1,6 +1,7 @@
 from flask import Blueprint, render_template, request, redirect, url_for, session, flash
 from app.middlewares.auth_middleware import login_required
 from app.models.user_model import User
+from app.utils.helpers import validar_email
 
 profile_bp = Blueprint("profile", __name__, url_prefix="/profile")
 
@@ -25,7 +26,7 @@ def index():
                 flash("Nome e e-mail são obrigatórios.", "danger")
                 return redirect(url_for("profile.index"))
 
-            if "@" not in email or "." not in email.split("@")[-1]:
+            if not validar_email(email):
                 flash("Insira um endereço de e-mail válido.", "danger")
                 return redirect(url_for("profile.index"))
             
@@ -58,8 +59,8 @@ def index():
                 flash("A nova senha e a confirmação não conferem.", "danger")
                 return redirect(url_for("profile.index"))
 
-            if len(new_password) < 6:
-                flash("A nova senha deve ter no mínimo 6 caracteres.", "danger")
+            if not new_password.strip() or len(new_password) < 6:
+                flash("A nova senha deve ter no mínimo 6 caracteres válidos (não pode ser apenas espaços).", "danger")
                 return redirect(url_for("profile.index"))
 
             user.set_password(new_password)

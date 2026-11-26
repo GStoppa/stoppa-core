@@ -41,6 +41,7 @@
                                         <a href="{{ url_for('team.edit_member', member_id=m.id) }}" class="btn-action btn-edit">Editar</a>
                                         {% if m.id != session.get('user_id') %}
                                             <form method="POST" action="{{ url_for('team.delete_member', member_id=m.id) }}" class="inline-actions form-delete-member" data-name="{{ m.name }}">
+                                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                                 <button type="submit" class="btn-action btn-delete">Excluir</button>
                                             </form>
                                         {% endif %}

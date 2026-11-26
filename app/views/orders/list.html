@@ -1,0 +1,621 @@
+{% extends 'layouts/admin_base.html' %}
+{% from 'partials/_channel_icon.html' import channel_icon %}
+{% block title %}Pedidos Multicanal{% endblock %}
+{% block page_title %}Gestão de Pedidos & Webhooks{% endblock %}
+
+{% block content %}
+<!-- Cabeçalho Executivo de Vendas Multicanal -->
+<div class="dashboard-overview-header">
+    <div class="overview-title-group">
+        <h2 class="overview-heading">Central de Pedidos Multicanal</h2>
+        <span class="overview-subheading">Sincronização de vendas com baixa automática de estoque físico e auditoria por SKU.</span>
+    </div>
+    <div class="overview-badge-group orders-header-actions">
+        <span class="badge-status sync" title="Endpoints /orders/webhook/<canal> prontos para receber eventos autenticados">
+            Webhooks Ativos
+        </span>
+        {% if session.get('user_role') in ['owner', 'manager'] %}
+            <button type="button" class="btn-primary" id="btn-toggle-simulator" aria-expanded="{{ 'true' if total_itens == 0 else 'false' }}">
+                <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                </svg>
+                <span>Simulador Multicanal</span>
+            </button>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Grade de KPIs Operacionais de Pedidos -->
+<div class="dashboard-metrics-grid">
+    <!-- Card 1: Pedidos Sincronizados -->
+    <div class="kpi-card kpi-card-primary">
+        <div class="kpi-card-header">
+            <span class="kpi-label">Pedidos Confirmados</span>
+            <div class="kpi-icon-pill icon-pill-blue">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="8" cy="21" r="1"></circle>
+                    <circle cx="19" cy="21" r="1"></circle>
+                    <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"></path>
+                </svg>
+            </div>
+        </div>
+        <div class="kpi-metric-number">
+            {{ metricas.pedidos_ativos }} <span class="kpi-unit">ativos</span>
+        </div>
+        <div class="kpi-card-footer">
+            <span class="kpi-subtext">{{ metricas.pecas_vendidas }} {% if metricas.pecas_vendidas == 1 %}unidade baixada{% else %}unidades baixadas{% endif %} do estoque</span>
+        </div>
+    </div>
+
+    <!-- Card 2: Fila de Expedição -->
+    <div class="kpi-card {% if metricas.aguardando_envio > 0 %}kpi-card-warning{% else %}kpi-card-success{% endif %}">
+        <div class="kpi-card-header">
+            <span class="kpi-label">Fila de Expedição</span>
+            <div class="kpi-icon-pill {% if metricas.aguardando_envio > 0 %}icon-pill-amber{% else %}icon-pill-emerald{% endif %}">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m7.5 4.27 9 5.15"></path>
+                    <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path>
+                    <path d="m3.3 7 8.7 5 8.7-5"></path>
+                    <path d="M12 22V12"></path>
+                </svg>
+            </div>
+        </div>
+        <div class="kpi-metric-number {% if metricas.aguardando_envio > 0 %}text-amber{% else %}text-emerald{% endif %}">
+            {{ metricas.aguardando_envio }} <span class="kpi-unit {% if metricas.aguardando_envio > 0 %}text-amber{% else %}text-emerald{% endif %}">pendente(s)</span>
+        </div>
+        <div class="kpi-card-footer">
+            <span class="kpi-subtext">Pedidos pagos ou em separação</span>
+        </div>
+    </div>
+
+    <!-- Card 3: Receita Confirmada (Owner/Manager) ou Volume Bruto (Operator) -->
+    {% if session.get('user_role') in ['owner', 'manager'] %}
+        <div class="kpi-card kpi-card-success">
+            <div class="kpi-card-header">
+                <span class="kpi-label">Receita Sincronizada</span>
+                <div class="kpi-icon-pill icon-pill-emerald">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="12" x2="12" y1="2" y2="22"></line>
+                        <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+                    </svg>
+                </div>
+            </div>
+            <div class="kpi-metric-number text-emerald">
+                {{ metricas.receita_confirmada | currency }}
+            </div>
+            <div class="kpi-card-footer">
+                <span class="kpi-subtext">{{ metricas.pedidos_cancelados }} cancelamento(s) estornado(s)</span>
+            </div>
+        </div>
+    {% else %}
+        <div class="kpi-card kpi-card-success">
+            <div class="kpi-card-header">
+                <span class="kpi-label">Registros no Hub</span>
+                <div class="kpi-icon-pill icon-pill-emerald">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path>
+                        <path d="m9 12 2 2 4-4"></path>
+                    </svg>
+                </div>
+            </div>
+            <div class="kpi-metric-number text-emerald">
+                {{ metricas.total_pedidos }} <span class="kpi-unit text-emerald">pedidos</span>
+            </div>
+            <div class="kpi-card-footer">
+                <span class="kpi-subtext">{{ metricas.pedidos_cancelados }} cancelado(s)</span>
+            </div>
+        </div>
+    {% endif %}
+
+    <!-- Card 4: Tração por Marketplace -->
+    <div class="kpi-card kpi-card-primary">
+        <div class="kpi-card-header">
+            <span class="kpi-label">Canal de Maior Volume</span>
+            <div class="kpi-icon-pill icon-pill-blue">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"></path>
+                    <path d="M2 12h20"></path>
+                </svg>
+            </div>
+        </div>
+        <div class="kpi-metric-number">
+            {{ metricas.canal_lider }}
+        </div>
+        <div class="kpi-card-footer">
+            <span class="kpi-subtext kpi-channels-mini">
+                SHP {{ metricas.por_canal['shopee']['qtd'] }} · MLB {{ metricas.por_canal['mercadolivre']['qtd'] }} · TTS {{ metricas.por_canal['tiktok']['qtd'] }} · ALI {{ metricas.por_canal['aliexpress']['qtd'] }} · AMZ {{ metricas.por_canal['amazon']['qtd'] }} · SHN {{ metricas.por_canal['shein']['qtd'] }}
+            </span>
+        </div>
+    </div>
+</div>
+
+<!-- Painel Retrátil: Simulador de Vendas Multicanal & Disparador de Webhook (Apenas Owner/Manager) -->
+{% if session.get('user_role') in ['owner', 'manager'] %}
+<section class="content-box order-simulator-panel {% if total_itens == 0 %}is-open{% endif %}"
+         id="simulator-panel"
+         data-store-id="{{ store.id if store else session.get('store_id') }}"
+         data-webhook-secret="{{ store.webhook_secret if store else '' }}">
+    <div class="page-header-actions simulator-header">
+        <div>
+            <h2>Simulador de Vendas Multicanal & Teste de Webhook</h2>
+            <p class="m-0">Dispare pedidos reais em qualquer canal para validar o abate imediato de saldo e o registro em Auditoria de Estoque.</p>
+        </div>
+        <div class="inline-actions-right">
+            <button type="button" class="btn-secondary btn-small" id="btn-random-customer" title="Preencher dados fictícios para teste rápido">
+                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                    <path d="M3 3v5h5"></path>
+                    <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+                    <path d="M16 16h5v5"></path>
+                </svg>
+                <span>Gerar Dados de Teste</span>
+            </button>
+            <button type="button" class="btn-small" id="btn-close-simulator" aria-label="Fechar Simulador">
+                Fechar
+            </button>
+        </div>
+    </div>
+
+    {% if variantes %}
+        <div class="simulator-split-grid">
+            <!-- Coluna 1: Formulário Operacional de Simulação -->
+            <form method="POST" action="{{ url_for('order.simulate_order') }}" id="form-simulate-order" class="simulator-form-col">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="form-group">
+                    <label>Canal de Origem da Venda *</label>
+                    <div class="sim-channel-grid">
+                        <label class="sim-channel-card is-selected" data-channel-card="shopee">
+                            <input type="radio" name="channel" value="shopee" checked>
+                            <span class="sim-channel-icon channel-icon-shopee">
+                                {{ channel_icon('shopee', 18, 2.0) }}
+                            </span>
+                            <span class="sim-channel-name">Shopee</span>
+                        </label>
+
+                        <label class="sim-channel-card" data-channel-card="mercadolivre">
+                            <input type="radio" name="channel" value="mercadolivre">
+                            <span class="sim-channel-icon channel-icon-mercadolivre">
+                                {{ channel_icon('mercadolivre', 18, 1.9) }}
+                            </span>
+                            <span class="sim-channel-name">Mercado Livre</span>
+                        </label>
+
+                        <label class="sim-channel-card" data-channel-card="tiktok">
+                            <input type="radio" name="channel" value="tiktok">
+                            <span class="sim-channel-icon channel-icon-tiktok">
+                                {{ channel_icon('tiktok', 18, 2.1) }}
+                            </span>
+                            <span class="sim-channel-name">TikTok Shop</span>
+                        </label>
+
+                        <label class="sim-channel-card" data-channel-card="aliexpress">
+                            <input type="radio" name="channel" value="aliexpress">
+                            <span class="sim-channel-icon channel-icon-aliexpress">
+                                {{ channel_icon('aliexpress', 18, 2.0) }}
+                            </span>
+                            <span class="sim-channel-name">AliExpress</span>
+                        </label>
+
+                        <label class="sim-channel-card" data-channel-card="amazon">
+                            <input type="radio" name="channel" value="amazon">
+                            <span class="sim-channel-icon channel-icon-amazon">
+                                {{ channel_icon('amazon', 18, 2.0) }}
+                            </span>
+                            <span class="sim-channel-name">Amazon</span>
+                        </label>
+
+                        <label class="sim-channel-card" data-channel-card="shein">
+                            <input type="radio" name="channel" value="shein">
+                            <span class="sim-channel-icon channel-icon-shein">
+                                {{ channel_icon('shein', 18, 2.0) }}
+                            </span>
+                            <span class="sim-channel-name">Shein</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label for="sim_customer_name">Nome do Comprador *</label>
+                        <input type="text" id="sim_customer_name" name="customer_name" class="form-control" value="Mariana Alves Costa" placeholder="Ex: João Pedro Silva" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="sim_customer_doc">CPF / CNPJ (Opcional)</label>
+                        <input type="text" id="sim_customer_doc" name="customer_document" class="form-control" value="348.912.408-22" placeholder="000.000.000-00">
+                    </div>
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label for="sim_external_id">Código do Pedido no Marketplace</label>
+                        <input type="text" id="sim_external_id" name="external_order_id" class="form-control" placeholder="Gerado automaticamente se vazio">
+                    </div>
+                    <div class="form-group">
+                        <label for="sim_status">Status Inicial da Venda</label>
+                        <select id="sim_status" name="status" class="form-control">
+                            <option value="pago" selected>Pago (Aprovado)</option>
+                            <option value="separacao">Em Separação</option>
+                            <option value="enviado">Enviado</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Grade Dinâmica de SKUs da Venda -->
+                <div class="form-group">
+                    <div class="sim-items-header">
+                        <label class="m-0">Itens do Pedido (Variantes / SKUs) *</label>
+                        <button type="button" class="btn-action btn-edit" id="btn-add-sim-item">
+                            + Adicionar SKU
+                        </button>
+                    </div>
+
+                    <div id="sim-items-list" class="sim-items-list">
+                        <div class="sim-item-row">
+                            <div class="sim-item-select-wrap">
+                                <select name="variant_id[]" class="form-control sim-variant-select" required>
+                                    {% for v in variantes %}
+                                        <option value="{{ v.id }}"
+                                                data-sku="{{ v.sku }}"
+                                                data-price="{{ '%.2f'|format(v.price) }}"
+                                                data-stock="{{ v.stock_quantity }}"
+                                                data-name="{{ v.display_name }}">
+                                            [{{ v.sku }}] {{ v.display_name }} — Saldo: {{ v.stock_quantity }} un ({{ v.price | currency }})
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                                <span class="sim-stock-feedback text-muted"></span>
+                            </div>
+
+                            <div class="sim-item-qty-wrap">
+                                <input type="number" name="quantity[]" class="form-control sim-qty-input" value="1" min="1" required title="Quantidade vendida">
+                            </div>
+
+                            <div class="sim-item-price-wrap">
+                                <input type="number" step="0.01" min="0" name="unit_price[]" class="form-control sim-price-input" placeholder="Preço un." required title="Preço unitário da venda">
+                            </div>
+
+                            <button type="button" class="btn-action btn-delete btn-remove-sim-item" title="Remover item" aria-label="Remover item">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="sim_notes">Observação Logística (Opcional)</label>
+                    <input type="text" id="sim_notes" name="notes" class="form-control" placeholder="Ex: Envio expresso no mesmo dia / Etiqueta gerada">
+                </div>
+
+                <div class="sim-summary-bar">
+                    <div>
+                        <span class="text-muted">Total Estimado do Pedido:</span>
+                        <strong class="sim-total-amount" id="sim-total-display">R$ 0,00</strong>
+                    </div>
+                    <button type="submit" class="btn-primary" id="btn-submit-simulation">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="20 6 9 17 4 12"></polyline>
+                        </svg>
+                        <span>Confirmar Venda & Abater Estoque</span>
+                    </button>
+                </div>
+            </form>
+
+            <!-- Coluna 2: Inspecionador e Disparador Direto do Endpoint de Webhook -->
+            <div class="simulator-webhook-col">
+                <div class="webhook-inspector-header">
+                    <div>
+                        <span class="webhook-method-badge">POST</span>
+                        <code id="webhook-endpoint-url">/orders/webhook/shopee</code>
+                    </div>
+                    <button type="button" class="btn-small" id="btn-copy-webhook">Copiar JSON</button>
+                </div>
+
+                <p class="webhook-helper-text">
+                    Payload JSON real sincronizado com os campos ao lado. O cabeçalho <code>X-Webhook-Secret</code> da loja é enviado automaticamente ao disparar abaixo.
+                </p>
+
+                <pre class="webhook-code-block"><code id="webhook-json-preview">{}</code></pre>
+
+                <div id="webhook-response-feedback" class="webhook-response-feedback" hidden></div>
+
+                <div class="webhook-inspector-actions">
+                    <button type="button" class="btn-secondary w-100" id="btn-fire-webhook">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>
+                        </svg>
+                        <span>Disparar Evento via Webhook JSON</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    {% else %}
+        <div class="empty-state-card">
+            <div class="empty-state-icon-box">
+                <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m7.5 4.27 9 5.15"></path>
+                    <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path>
+                    <path d="m3.3 7 8.7 5 8.7-5"></path>
+                    <path d="M12 22V12"></path>
+                </svg>
+            </div>
+            <h3>Nenhum produto ativo para simular vendas</h3>
+            <p>Cadastre ao menos um produto ativo com saldo em estoque para testar o Simulador Multicanal e os Webhooks.</p>
+            {% if session.get('user_role') in ['owner', 'manager'] %}
+                <a href="{{ url_for('product.create_product') }}" class="btn-primary mt-2">+ Cadastrar Primeiro Produto</a>
+            {% endif %}
+        </div>
+    {% endif %}
+</section>
+{% endif %}
+
+<!-- Filtros de Pesquisa de Pedidos -->
+<div class="page-header-actions">
+    <form method="GET" action="{{ url_for('order.list_orders') }}" class="catalog-filters m-0">
+        <input type="text"
+               name="q"
+               value="{{ request.args.get('q', '') }}"
+               class="form-control filter-input"
+               placeholder="Buscar por código do pedido, comprador ou SKU...">
+
+        <select name="channel" class="form-control filter-select">
+            <option value="">Todos os Canais</option>
+            {% for ch_key, ch_label in channels.items() %}
+                <option value="{{ ch_key }}" {% if request.args.get('channel') == ch_key %}selected{% endif %}>
+                    {{ ch_label }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <select name="status" class="form-control filter-select">
+            <option value="">Todos os Status</option>
+            {% for st_key, st_label in statuses.items() %}
+                <option value="{{ st_key }}" {% if request.args.get('status') == st_key %}selected{% endif %}>
+                    {{ st_label }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <button type="submit" class="btn-secondary">Filtrar</button>
+        {% if request.args.get('q') or request.args.get('channel') or request.args.get('status') %}
+            <a href="{{ url_for('order.list_orders') }}" class="btn-small">Limpar</a>
+        {% endif %}
+    </form>
+
+    {% if session.get('user_role') in ['owner', 'manager'] %}
+        <a href="{{ url_for('stock.stock_movements') }}" class="btn-secondary">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect width="8" height="4" x="8" y="2" rx="1" ry="1"></rect>
+                <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+                <path d="m9 14 2 2 4-4"></path>
+            </svg>
+            <span>Ver Auditoria de Baixas</span>
+        </a>
+    {% endif %}
+</div>
+
+<!-- Listagem Principal de Pedidos Multicanal -->
+<div class="content-box p-0">
+    {% if orders %}
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th class="col-chevron"></th>
+                        <th>Pedido / Data</th>
+                        <th>Canal</th>
+                        <th>Cliente</th>
+                        <th class="text-center">Volume</th>
+                        <th>Valor Total</th>
+                        <th class="text-center">Status</th>
+                        <th class="text-right">Gestão de Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for order in orders %}
+                        <tr class="accordion-row order-accordion-row" data-order-id="{{ order.id }}">
+                            <td class="col-chevron">
+                                <span class="chevron-icon" id="chevron-order-{{ order.id }}">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="m9 18 6-6-6-6"></path>
+                                    </svg>
+                                </span>
+                            </td>
+                            <td>
+                                <code class="sku-chip order-code-chip">#{{ order.external_order_id }}</code>
+                                <div class="text-muted" style="font-size: 0.75rem; margin-top: 0.2rem;">
+                                    {{ order.created_at | datetime_format }}
+                                </div>
+                            </td>
+                            <td>
+                                <span class="channel-pill channel-pill-{{ order.channel }}">
+                                    {{ channel_icon(order.channel, 14, 2.1) }}
+                                    <span>{{ order.channel_label }}</span>
+                                </span>
+                            </td>
+                            <td>
+                                <strong>{{ order.customer_name }}</strong>
+                                {% if order.customer_document %}
+                                    <div class="text-muted" style="font-size: 0.75rem;">{{ order.customer_document }}</div>
+                                {% endif %}
+                            </td>
+                            <td class="text-center">
+                                <strong>{{ order.total_units }} un</strong>
+                                <div class="text-muted" style="font-size: 0.75rem;">
+                                    {{ order.items | length }} {% if order.items | length == 1 %}SKU{% else %}SKUs{% endif %}
+                                </div>
+                            </td>
+                            <td>
+                                <strong>{{ order.total_amount | currency }}</strong>
+                            </td>
+                            <td class="text-center">
+                                {% if order.status == 'pago' %}
+                                    <span class="badge badge-info">Pago</span>
+                                {% elif order.status == 'separacao' %}
+                                    <span class="badge badge-warning">Em Separação</span>
+                                {% elif order.status == 'enviado' %}
+                                    <span class="badge badge-primary">Enviado</span>
+                                {% elif order.status == 'entregue' %}
+                                    <span class="badge badge-success">Entregue</span>
+                                {% elif order.status == 'cancelado' %}
+                                    <span class="badge badge-danger">Cancelado</span>
+                                {% else %}
+                                    <span class="badge">{{ order.status_label }}</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-right">
+                                {% if order.status == 'cancelado' %}
+                                    <span class="text-muted" style="font-size: 0.8rem;">Estoque Estornado</span>
+                                {% else %}
+                                    <form method="POST"
+                                          action="{{ url_for('order.update_order_status', order_id=order.id) }}"
+                                          class="inline-actions-right form-update-order-status"
+                                          data-order-code="{{ order.external_order_id }}"
+                                          data-current-status="{{ order.status }}">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <select name="status" class="form-control order-status-select" aria-label="Alterar status do pedido">
+                                            {% for st_key, st_label in statuses.items() %}
+                                                {% if st_key != 'cancelado' or session.get('user_role') in ['owner', 'manager'] %}
+                                                    <option value="{{ st_key }}" {% if order.status == st_key %}selected{% endif %}>
+                                                        {{ st_label }}
+                                                    </option>
+                                                {% endif %}
+                                            {% endfor %}
+                                        </select>
+                                        <button type="submit" class="btn-action btn-edit">Salvar</button>
+                                    </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+
+                        <!-- Sub-linha Expansível: Itens do Pedido & Rastreabilidade -->
+                        <tr class="variant-subrow" id="order-items-{{ order.id }}">
+                            <td colspan="8">
+                                <div class="order-details-meta">
+                                    <span>
+                                        <strong>Origem:</strong>
+                                        {% if order.creator_name %}
+                                            Simulador Painel ({{ order.creator_name }})
+                                        {% else %}
+                                            Integração Webhook API
+                                        {% endif %}
+                                    </span>
+                                    <span>
+                                        <strong>Última Atualização:</strong> {{ order.updated_at | datetime_format }}
+                                    </span>
+                                    {% if order.notes %}
+                                        <span><strong>Observação:</strong> {{ order.notes }}</span>
+                                    {% endif %}
+                                </div>
+
+                                <table class="variant-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Foto</th>
+                                            <th>Produto / Variação</th>
+                                            <th>SKU</th>
+                                            <th class="text-center">Qtd. Vendida</th>
+                                            <th>Preço Unit.</th>
+                                            <th>Subtotal</th>
+                                            <th class="text-center">Saldo Atual</th>
+                                            <th class="text-right">Rastreabilidade</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for item in order.items %}
+                                            <tr>
+                                                <td>
+                                                    {% if item.image_url %}
+                                                        <img src="{{ url_for('static', filename=item.image_url) }}" alt="Foto SKU" class="variant-thumb">
+                                                    {% else %}
+                                                        <div class="variant-thumb-placeholder" title="Sem foto cadastrada">
+                                                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                                <rect width="18" height="18" x="3" y="3" rx="2" ry="2"></rect>
+                                                                <circle cx="9" cy="9" r="2"></circle>
+                                                                <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"></path>
+                                                            </svg>
+                                                        </div>
+                                                    {% endif %}
+                                                </td>
+                                                <td><strong>{{ item.display_name }}</strong></td>
+                                                <td><code class="sku-chip">{{ item.sku_snapshot }}</code></td>
+                                                <td class="text-center"><strong>{{ item.quantity }} un</strong></td>
+                                                <td>{{ item.unit_price | currency }}</td>
+                                                <td><strong>{{ item.subtotal | currency }}</strong></td>
+                                                <td class="text-center">
+                                                    {% if item.current_stock is none %}
+                                                        <span class="text-muted">SKU removido</span>
+                                                    {% elif item.current_stock == 0 %}
+                                                        <span class="badge badge-danger">0 un</span>
+                                                    {% else %}
+                                                        <span class="badge badge-success">{{ item.current_stock }} un</span>
+                                                    {% endif %}
+                                                </td>
+                                                <td class="text-right">
+                                                    {% if item.variant_id %}
+                                                        <a href="{{ url_for('stock.variant_history', variant_id=item.variant_id) }}" class="btn-action btn-secondary">
+                                                            Histórico do SKU
+                                                        </a>
+                                                    {% else %}
+                                                        <span class="text-muted">—</span>
+                                                    {% endif %}
+                                                </td>
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if total_paginas > 1 %}
+            <div class="pagination-bar">
+                <div>Mostrando página <strong>{{ pagina }}</strong> de <strong>{{ total_paginas }}</strong> (Total: {{ total_itens }} pedidos)</div>
+                <div class="pagination-controls">
+                    <a href="{{ url_for('order.list_orders', page=pagina-1, q=request.args.get('q') or None, channel=request.args.get('channel') or None, status=request.args.get('status') or None) }}"
+                       class="page-link {% if pagina == 1 %}is-disabled{% endif %}">Anterior</a>
+
+                    {% set window = 2 %}
+                    {% for p in range(1, total_paginas + 1) %}
+                        {% if p == 1 or p == total_paginas or (p >= pagina - window and p <= pagina + window) %}
+                            <a href="{{ url_for('order.list_orders', page=p, q=request.args.get('q') or None, channel=request.args.get('channel') or None, status=request.args.get('status') or None) }}"
+                               class="page-link {% if p == pagina %}is-active{% endif %}">{{ p }}</a>
+                        {% elif p == pagina - window - 1 or p == pagina + window + 1 %}
+                            <span class="page-link is-disabled" style="border: none; background: transparent;">...</span>
+                        {% endif %}
+                    {% endfor %}
+
+                    <a href="{{ url_for('order.list_orders', page=pagina+1, q=request.args.get('q') or None, channel=request.args.get('channel') or None, status=request.args.get('status') or None) }}"
+                       class="page-link {% if pagina == total_paginas %}is-disabled{% endif %}">Próxima</a>
+                </div>
+            </div>
+        {% endif %}
+    {% else %}
+        <div class="empty-state-card" style="padding: 3rem 1.5rem;">
+            <div class="empty-state-icon-box">
+                <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="8" cy="21" r="1"></circle>
+                    <circle cx="19" cy="21" r="1"></circle>
+                    <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"></path>
+                </svg>
+            </div>
+            <h3>Nenhum pedido encontrado</h3>
+            {% if session.get('user_role') in ['owner', 'manager'] %}
+                <p>Utilize o Simulador Multicanal acima ou envie um evento JSON para <code>/orders/webhook/&lt;canal&gt;</code> para registrar vendas em tempo real.</p>
+            {% else %}
+                <p>Os pedidos sincronizados pelos marketplaces integrados aparecerão aqui assim que forem registrados.</p>
+            {% endif %}
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/orders.js') }}"></script>
+{% endblock %}

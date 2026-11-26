@@ -1,37 +1,60 @@
 import math
 from flask import Blueprint, render_template, request, redirect, url_for, session, flash
 from app.middlewares.auth_middleware import login_required, role_required
-from app.models.variant_model import ProductVariant
+from app.models.variant_model import ProductVariant, StockConflictError
 from app.models.stock_movement_model import StockMovement
-from app.utils.helpers import converter_numero
+from app.utils.helpers import parse_inteiro_estrito, url_segura_local
 
 stock_bp = Blueprint("stock", __name__, url_prefix="/stock")
+
 
 @stock_bp.route("/variant/<int:variant_id>/stock", methods=["POST"])
 @login_required
 def update_stock(variant_id):
     store_id = session.get("store_id")
     user_id = session.get("user_id")
-    destino = request.referrer or url_for("product.list_products")
+    destino = url_segura_local(request.referrer, url_for("product.list_products"))
 
     try:
-        new_stock = converter_numero(request.form.get("stock_quantity"), int, 0)
+        new_stock = parse_inteiro_estrito(
+            request.form.get("stock_quantity"),
+            nome_campo="estoque",
+            permitir_zero=True,
+        )
+        raw_expected = request.form.get("expected_stock")
+        expected_stock = None
+        if raw_expected is not None and str(raw_expected).strip() != "":
+            expected_stock = parse_inteiro_estrito(
+                raw_expected,
+                nome_campo="estoque anterior",
+                permitir_zero=True,
+            )
+
         raw_reason = request.form.get("reason", "").strip()
         motivo = raw_reason if raw_reason else "Ajuste rápido"
-
-        if new_stock < 0:
-            flash("A quantidade em estoque não pode ser negativa.", "danger")
-            return redirect(destino)
-    except ValueError:
-        flash("Valor numérico inválido.", "danger")
+    except ValueError as ve:
+        flash(str(ve), "danger")
         return redirect(destino)
 
-    sucesso = ProductVariant.atualizar_stock(variant_id, store_id, new_stock, user_id=user_id, motivo=motivo)
+    try:
+        sucesso = ProductVariant.atualizar_stock(
+            variant_id,
+            store_id,
+            new_stock,
+            user_id=user_id,
+            motivo=motivo,
+            expected_stock=expected_stock,
+        )
+    except StockConflictError as sce:
+        flash(str(sce), "warning")
+        return redirect(destino)
+
     if sucesso:
         flash("Estoque atualizado com sucesso.", "success")
     else:
         flash("Variação não encontrada nesta loja.", "danger")
     return redirect(destino)
+
 
 @stock_bp.route("/movements")
 @login_required
@@ -54,7 +77,7 @@ def stock_movements():
         busca=busca,
         tipo=tipo,
         limite=por_pagina,
-        offset=offset
+        offset=offset,
     )
 
     return render_template(
@@ -63,8 +86,9 @@ def stock_movements():
         variant=None,
         pagina=pagina,
         total_paginas=total_paginas,
-        total_itens=total_itens
+        total_itens=total_itens,
     )
+
 
 @stock_bp.route("/variant/<int:variant_id>/history")
 @login_required
@@ -88,7 +112,7 @@ def variant_history(variant_id):
         variant_id=variant_id,
         store_id=store_id,
         limite=por_pagina,
-        offset=offset
+        offset=offset,
     )
 
     return render_template(
@@ -97,8 +121,9 @@ def variant_history(variant_id):
         variant=variant,
         pagina=pagina,
         total_paginas=total_paginas,
-        total_itens=total_itens
+        total_itens=total_itens,
     )
+
 
 @stock_bp.route("/variant/<int:variant_id>/movement", methods=["POST"])
 @login_required
@@ -106,53 +131,50 @@ def create_movement(variant_id):
     store_id = session.get("store_id")
     user_id = session.get("user_id")
 
-    # 1. Validação defensiva de existência da variação
     variant = ProductVariant.buscar_por_id(variant_id, store_id)
     if not variant:
         flash("Variação não encontrada nesta loja.", "danger")
         return redirect(url_for("product.list_products"))
 
     tipo = request.form.get("movement_type", "entrada").strip()
+    if tipo not in ("entrada", "saida", "ajuste"):
+        flash("Tipo de movimentação inválido.", "danger")
+        return redirect(url_for("stock.variant_history", variant_id=variant_id))
+
     raw_reason = request.form.get("reason", "").strip()
     motivo = raw_reason if raw_reason else ("Entrada manual" if tipo == "entrada" else "Ajuste manual")
 
-    # 2. Validação de quantidade e saldo disponível
     try:
-        quantidade = converter_numero(request.form.get("quantity"), int, 0)
-        
-        if quantidade <= 0 and tipo != "ajuste":
-            flash("A quantidade deve ser superior a zero para entradas ou saídas.", "danger")
-            return redirect(url_for("stock.variant_history", variant_id=variant_id))
-            
-        if quantidade < 0 and tipo == "ajuste":
-            flash("O saldo do ajuste não pode ser negativo.", "danger")
-            return redirect(url_for("stock.variant_history", variant_id=variant_id))
+        quantidade = parse_inteiro_estrito(
+            request.form.get("quantity"),
+            nome_campo="quantidade",
+            permitir_zero=(tipo == "ajuste"),
+        )
 
         if tipo == "saida" and quantidade > variant.stock_quantity:
             flash(
                 f"Saldo insuficiente para saída! A variação possui apenas {variant.stock_quantity} un em estoque, "
                 f"mas foi solicitada uma saída de {quantidade} un.",
-                "danger"
+                "danger",
             )
             return redirect(url_for("stock.variant_history", variant_id=variant_id))
 
-    except ValueError:
-        flash("Insira uma quantidade numérica válida.", "danger")
+    except ValueError as ve:
+        flash(str(ve), "danger")
         return redirect(url_for("stock.variant_history", variant_id=variant_id))
 
-    # 3. Execução da movimentação
     sucesso = ProductVariant.registrar_movimento(
         variant_id=variant_id,
         store_id=store_id,
         user_id=user_id,
         tipo=tipo,
         quantidade=quantidade,
-        motivo=motivo
+        motivo=motivo,
     )
 
     if sucesso:
         flash("Movimentação de estoque registrada com sucesso!", "success")
     else:
-        flash("Não foi possível processar a movimentação no banco de dados.", "danger")
+        flash("Não foi possível processar a movimentação (verifique o saldo disponível).", "danger")
 
     return redirect(url_for("stock.variant_history", variant_id=variant_id))

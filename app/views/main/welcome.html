@@ -7,7 +7,7 @@
 <div class="dashboard-overview-header">
     <div class="overview-title-group">
         <h2 class="overview-heading">Visão Geral do Hub</h2>
-        <span class="overview-subheading">Monitorização integrada de produtos, saídas e faturação multicanal.</span>
+        <span class="overview-subheading">Monitoramento integrado de produtos, saídas e faturamento multicanal.</span>
     </div>
     <div class="overview-badge-group">
         <span class="badge-status sync" title="Barramento de integração multicanal operacional">
@@ -58,29 +58,50 @@
         </div>
     </div>
 
-    <!-- Card 3: Valor Patrimonial & Lucro Projetado -->
-    <div class="kpi-card {% if margem_negativa %}kpi-card-danger{% else %}kpi-card-success{% endif %}">
-        <div class="kpi-card-header">
-            <span class="kpi-label">Patrimônio em Estoque</span>
-            <div class="kpi-icon-pill icon-pill-emerald">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="8" cy="8" r="6"></circle>
-                    <path d="M18.09 10.37A6 6 0 1 1 10.34 18"></path>
-                    <path d="M7 6h1v4"></path>
-                    <path d="m16.71 13.88.7.71-2.82 2.82"></path>
-                </svg>
+    <!-- Card 3: Valor Patrimonial & Lucro Projetado (Restrito a Owner/Manager) -->
+    {% if session.get('user_role') in ['owner', 'manager'] %}
+        <div class="kpi-card {% if margem_negativa %}kpi-card-danger{% else %}kpi-card-success{% endif %}">
+            <div class="kpi-card-header">
+                <span class="kpi-label">Patrimônio em Estoque</span>
+                <div class="kpi-icon-pill {% if margem_negativa %}icon-pill-rose{% else %}icon-pill-emerald{% endif %}">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="8" cy="8" r="6"></circle>
+                        <path d="M18.09 10.37A6 6 0 1 1 10.34 18"></path>
+                        <path d="M7 6h1v4"></path>
+                        <path d="m16.71 13.88.7.71-2.82 2.82"></path>
+                    </svg>
+                </div>
+            </div>
+            <div class="kpi-metric-number {% if margem_negativa %}text-rose{% else %}text-emerald{% endif %}">
+                {{ metricas.valor_estoque | currency }}
+            </div>
+            <div class="kpi-card-footer">
+                <span class="kpi-subtext">Lucro Proj.:</span>
+                <strong class="{% if margem_negativa %}text-rose{% else %}text-emerald{% endif %}">
+                    {{ metricas.lucro_projetado | currency }} ({{ margem_geral }}%)
+                </strong>
             </div>
         </div>
-        <div class="kpi-metric-number {% if margem_negativa %}text-rose{% else %}text-emerald{% endif %}">
-            {{ metricas.valor_estoque | currency }}
+    {% else %}
+        <div class="kpi-card kpi-card-primary">
+            <div class="kpi-card-header">
+                <span class="kpi-label">Itens em Atenção</span>
+                <div class="kpi-icon-pill icon-pill-amber">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path>
+                        <line x1="12" y1="9" x2="12" y2="13"></line>
+                        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                    </svg>
+                </div>
+            </div>
+            <div class="kpi-metric-number">
+                {{ metricas.baixo_estoque + metricas.esgotados }} <span class="kpi-unit">SKUs</span>
+            </div>
+            <div class="kpi-card-footer">
+                <span class="kpi-subtext">Abaixo do estoque mínimo ou zerados</span>
+            </div>
         </div>
-        <div class="kpi-card-footer">
-            <span class="kpi-subtext">Lucro Proj.:</span>
-            <strong class="{% if margem_negativa %}text-rose{% else %}text-emerald{% endif %}">
-                {{ metricas.lucro_projetado | currency }} ({{ margem_geral }}%)
-            </strong>
-        </div>
-    </div>
+    {% endif %}
 
     <!-- Card 4: Saúde Operacional (Card Inteligente) -->
     {% if estoque_100_em_dia %}
@@ -182,6 +203,8 @@
                                 </td>
                                 <td class="text-right">
                                     <form method="POST" action="{{ url_for('stock.update_stock', variant_id=item.id) }}" class="quick-stock-form">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <input type="hidden" name="expected_stock" value="{{ item.stock_quantity }}">
                                         <input type="number" name="stock_quantity" value="{{ item.stock_quantity }}" min="0" class="quick-stock-input" required>
                                         <input type="hidden" name="reason" value="Reposição rápida pelo painel inicial">
                                         <button type="submit" class="btn-action btn-edit">Salvar</button>
@@ -215,6 +238,23 @@
         </div>
 
         <div class="quick-action-grid">
+            <a href="{{ url_for('order.list_orders') }}" class="action-card">
+                <div class="action-card-icon">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="8" cy="21" r="1"></circle>
+                        <circle cx="19" cy="21" r="1"></circle>
+                        <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"></path>
+                    </svg>
+                </div>
+                <div class="action-card-text">
+                    <span class="action-card-title">Pedidos Multicanal</span>
+                    <span class="action-card-desc">Gerencie vendas e simule webhooks em tempo real</span>
+                </div>
+                <span class="action-card-chevron">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                </span>
+            </a>
+
             {% if session.get('user_role') in ['owner', 'manager'] %}
                 <a href="{{ url_for('product.create_product') }}" class="action-card">
                     <div class="action-card-icon">

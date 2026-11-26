@@ -1,5 +1,6 @@
 from datetime import datetime
 from app.database import DatabaseConnection
+from app.utils.helpers import escapar_like
 
 class StockMovement:
     def __init__(self, variant_id: int, movement_type: str, quantity: int, 
@@ -51,8 +52,8 @@ class StockMovement:
         params = [store_id]
 
         if busca:
-            sql_where += " AND (p.name LIKE ? OR pv.sku LIKE ? OR sm.reason LIKE ?)"
-            termo = f"%{busca}%"
+            sql_where += " AND (p.name LIKE ? ESCAPE '\\' OR pv.sku LIKE ? ESCAPE '\\' OR sm.reason LIKE ? ESCAPE '\\')"
+            termo = f"%{escapar_like(busca.strip())}%"
             params.extend([termo, termo, termo])
 
         if tipo in ["entrada", "saida", "ajuste"]:

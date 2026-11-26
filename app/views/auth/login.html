@@ -6,16 +6,14 @@
     <div class="auth-container">
         <div class="auth-card">
             <div class="auth-header">
-                <div class="auth-brand-logo-box">
-                   <a href="{{ url_for('main.landing') }}" class="auth-brand-logo-box" title="Voltar à Página Inicial">
+                <a href="{{ url_for('main.landing') }}" class="auth-brand-logo-box" title="Voltar à Página Inicial">
                     <img src="{{ url_for('static', filename='img/brand/stoppacore-dark-V.png') }}" 
                          alt="Stoppa Core" 
                          class="auth-brand-img brand-dark-only">
                     <img src="{{ url_for('static', filename='img/brand/stoppacore-light-V.png') }}" 
                          alt="Stoppa Core" 
                          class="auth-brand-img brand-light-only">
-                    </a>
-                </div>
+                </a>
                 <h1 class="auth-title">Acessar à Plataforma</h1>
                 <p class="auth-subtitle">Coloque as suas credenciais para o acesso dos seus canais de venda.</p>
             </div>
@@ -23,9 +21,10 @@
             {% include 'partials/_alerts.html' %}
 
             <form method="POST" action="{{ url_for('auth.login') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="form-group">
                     <label for="email">E-mail</label>
-                    <input type="email" id="email" name="email" class="form-control" placeholder="exemplo@loja.com" required autofocus>
+                    <input type="email" id="email" name="email" value="{{ form_data.get('email', '') if form_data else '' }}" class="form-control" placeholder="exemplo@loja.com" required autofocus>
                 </div>
 
                 <div class="form-group">

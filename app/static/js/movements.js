@@ -13,6 +13,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             if (tipo === "entrada") {
                 reasonInput.placeholder = "Ex: Chegada de lote de fornecedor";
+                quantityInput.setAttribute("min", "1");
                 quantityInput.removeAttribute("max");
                 if (hintSpan) {
                     hintSpan.style.color = "var(--text-muted)";
@@ -20,6 +21,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
             } else if (tipo === "saida") {
                 reasonInput.placeholder = "Ex: Envio de pedido, perda ou avaria";
+                quantityInput.setAttribute("min", "1");
                 quantityInput.setAttribute("max", currentStock);
                 if (hintSpan) {
                     if (qtd > currentStock) {
@@ -32,6 +34,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
             } else if (tipo === "ajuste") {
                 reasonInput.placeholder = "Ex: Contagem física de balanço";
+                quantityInput.setAttribute("min", "0");
                 quantityInput.removeAttribute("max");
                 if (hintSpan) {
                     const diff = qtd - currentStock;

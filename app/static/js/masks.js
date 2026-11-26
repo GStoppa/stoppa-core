@@ -12,12 +12,10 @@
     function formatarDocumento(valor) {
         let v = valor.replace(/\D/g, "").slice(0, 14);
         if (v.length <= 11) {
-            // CPF: 000.000.000-00
             v = v.replace(/(\d{3})(\d)/, "$1.$2");
             v = v.replace(/(\d{3})(\d)/, "$1.$2");
             v = v.replace(/(\d{3})(\d{1,2})$/, "$1-$2");
         } else {
-            // CNPJ: 00.000.000/0001-00
             v = v.replace(/^(\d{2})(\d)/, "$1.$2");
             v = v.replace(/^(\d{2})\.(\d{3})(\d)/, "$1.$2");
             v = v.replace(/\.(\d{3})(\d)/, ".$1/$2");
@@ -29,10 +27,8 @@
     function formatarTelefone(valor) {
         let v = valor.replace(/\D/g, "").slice(0, 11);
         if (v.length > 10) {
-            // Celular: (00) 00000-0000
             v = v.replace(/^(\d{2})(\d{5})(\d{4})$/, "($1) $2-$3");
         } else if (v.length > 5) {
-            // Fixo: (00) 0000-0000
             v = v.replace(/^(\d{2})(\d{4})(\d{0,4})$/, "($1) $2-$3");
         } else if (v.length > 2) {
             v = v.replace(/^(\d{2})(\d+)/, "($1) $2");
@@ -43,8 +39,10 @@
     }
 
     function aplicarMascaras(contexto = document) {
-        // 1. Custo e Preço de Venda (R$)
-        const priceInputs = contexto.querySelectorAll('input[name*="price"], input[name*="cost"]');
+        // 1. Custo e Preço de Venda formatados em texto (exclui input[type="number"] como unit_price[])
+        const priceInputs = contexto.querySelectorAll(
+            'input[type="text"][name*="price"], input[type="text"][name*="cost"]'
+        );
         priceInputs.forEach((input) => {
             if (input.dataset.maskConfigured) return;
             input.dataset.maskConfigured = "true";
@@ -54,7 +52,7 @@
             });
         });
 
-        // 2. Números inteiros (Estoque inicial, estoque mínimo e ajustes)
+        // 2. Números inteiros (Estoque inicial, estoque mínimo e quantidades)
         const integerInputs = contexto.querySelectorAll(
             'input[name*="stock"], input[name^="v_stock_"], input[name^="v_min_"], input[name*="_min_stock"], input[name="quantity"]'
         );
@@ -63,7 +61,10 @@
             input.dataset.maskConfigured = "true";
 
             input.addEventListener("input", (e) => {
-                e.target.value = e.target.value.replace(/[^0-9]/g, "");
+                const digits = e.target.value.replace(/[^0-9]/g, "");
+                if (e.target.value !== digits) {
+                    e.target.value = digits;
+                }
             });
         });
 
@@ -86,8 +87,10 @@
             });
         });
 
-        // 4. CPF / CNPJ (Loja)
-        const docInputs = contexto.querySelectorAll('input[name="document"], #document');
+        // 4. CPF / CNPJ (Loja e Comprador)
+        const docInputs = contexto.querySelectorAll(
+            'input[name="document"], input[name="customer_document"], #document'
+        );
         docInputs.forEach((input) => {
             if (input.dataset.maskConfigured) return;
             input.dataset.maskConfigured = "true";

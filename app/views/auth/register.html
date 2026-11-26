@@ -6,36 +6,35 @@
     <div class="auth-container">
         <div class="auth-card">
             <div class="auth-header">
-                <div class="auth-brand-logo-box">
-                    <a href="{{ url_for('main.landing') }}" class="auth-brand-logo-box" title="Voltar à Página Inicial">
+                <a href="{{ url_for('main.landing') }}" class="auth-brand-logo-box" title="Voltar à Página Inicial">
                     <img src="{{ url_for('static', filename='img/brand/stoppacore-dark-V.png') }}" 
                          alt="Stoppa Core" 
                          class="auth-brand-img brand-dark-only">
                     <img src="{{ url_for('static', filename='img/brand/stoppacore-light-V.png') }}" 
                          alt="Stoppa Core" 
                          class="auth-brand-img brand-light-only">
-                    </a>
-                </div>
+                </a>
                 <h1 class="auth-title">Criar Conta da Loja</h1>
-                <p class="auth-subtitle">Registe a sua loja e centralize a operação do seu e-commerce.</p>
+                <p class="auth-subtitle">Registre sua loja e centralize a operação do seu e-commerce.</p>
             </div>
 
             {% include 'partials/_alerts.html' %}
 
             <form method="POST" action="{{ url_for('auth.register') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="form-group">
                     <label for="store_name">Nome da Loja *</label>
-                    <input type="text" id="store_name" name="store_name" class="form-control" placeholder="Ex: Minha Loja Matriz" required autofocus>
+                    <input type="text" id="store_name" name="store_name" value="{{ form_data.get('store_name', '') if form_data else '' }}" class="form-control" placeholder="Ex: Minha Loja Matriz" required autofocus>
                 </div>
 
                 <div class="form-group">
                     <label for="name">Seu Nome Completo *</label>
-                    <input type="text" id="name" name="name" class="form-control" placeholder="Ex: João da Silva" required>
+                    <input type="text" id="name" name="name" value="{{ form_data.get('name', '') if form_data else '' }}" class="form-control" placeholder="Ex: João da Silva" required>
                 </div>
 
                 <div class="form-group">
                     <label for="email">Seu E-mail *</label>
-                    <input type="email" id="email" name="email" class="form-control" placeholder="joao@loja.com" required>
+                    <input type="email" id="email" name="email" value="{{ form_data.get('email', '') if form_data else '' }}" class="form-control" placeholder="joao@loja.com" required>
                 </div>
 
                 <div class="form-grid-2">

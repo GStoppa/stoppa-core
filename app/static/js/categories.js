@@ -3,7 +3,7 @@ document.addEventListener("DOMContentLoaded", () => {
     deleteCategoryForms.forEach((form) => {
         form.addEventListener("submit", (e) => {
             const name = form.dataset.name || "esta categoria";
-            if (!confirm(`Tem certeza de que deseja excluir a categoria "${name}"? Os produtos vinculados ficarão sem categoria.`)) {
+            if (!confirm(`Tem certeza de que deseja excluir a categoria "${name}"? Esta ação só é permitida se não houver produtos vinculados.`)) {
                 e.preventDefault();
             }
         });

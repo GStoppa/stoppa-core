@@ -19,6 +19,7 @@
         </div>
 
         <form method="POST" action="{{ url_for('stock.create_movement', variant_id=variant.id) }}" class="mt-2">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div class="form-grid-2">
                 <div class="form-group">
                     <label for="movement_type">Tipo de Operação *</label>
@@ -117,7 +118,7 @@
                             </td>
                             <td class="text-center"><strong>{{ mov.resulting_stock }} un</strong></td>
                             <td>{{ mov.reason or 'Ajuste manual' }}</td>
-                            <td>{{ mov.user_name }}</td>
+                            <td>{{ mov.user_name or 'Webhook / Automação' }}</td>
                         </tr>
                     {% endfor %}
                 </tbody>

@@ -3,6 +3,11 @@ __pycache__/
 *.pyc
 instance/
 *.db
+*.db-wal
+*.db-shm
 .env
+.secret_key
 app/static/uploads/logos/*
 !app/static/uploads/logos/.gitkeep
+app/static/uploads/products/*
+!app/static/uploads/products/.gitkeep

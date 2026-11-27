@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Stoppa Core — E-commerce Management{% endblock %}</title>
+    {% block meta %}{% endblock %}
 
     <!-- Execução antecipada para evitar cintilação (FOUC) -->
     <script>
@@ -61,5 +62,6 @@
 
     <script src="{{ url_for('static', filename='js/main.js') }}"></script>
     <script src="{{ url_for('static', filename='js/masks.js') }}"></script>
+    {% block extra_scripts %}{% endblock %}
 </body>
 </html>

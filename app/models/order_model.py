@@ -7,30 +7,30 @@ from app.utils.helpers import escapar_like, parse_float_finito
 
 
 VALID_CHANNELS = {
-    "shopee": "Shopee",
-    "mercadolivre": "Mercado Livre",
-    "tiktok": "TikTok Shop",
     "aliexpress": "AliExpress",
     "amazon": "Amazon",
+    "mercadolivre": "Mercado Livre",
     "shein": "Shein",
+    "shopee": "Shopee",
+    "tiktok": "TikTok Shop",
 }
 
 CHANNEL_PREFIXES = {
-    "shopee": "SHP",
-    "mercadolivre": "MLB",
-    "tiktok": "TTS",
     "aliexpress": "ALI",
     "amazon": "AMZ",
+    "mercadolivre": "MLB",
     "shein": "SHN",
+    "shopee": "SHP",
+    "tiktok": "TTS",
 }
 
 CHANNEL_STORE_COLUMNS = {
-    "shopee": "shopee_shop_id",
-    "mercadolivre": "ml_user_id",
-    "tiktok": "tiktok_shop_id",
     "aliexpress": "aliexpress_seller_id",
     "amazon": "amazon_seller_id",
+    "mercadolivre": "ml_user_id",
     "shein": "shein_seller_id",
+    "shopee": "shopee_shop_id",
+    "tiktok": "tiktok_shop_id",
 }
 
 VALID_STATUSES = {

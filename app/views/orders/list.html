@@ -124,7 +124,7 @@
         </div>
         <div class="kpi-card-footer">
             <span class="kpi-subtext kpi-channels-mini">
-                SHP {{ metricas.por_canal['shopee']['qtd'] }} · MLB {{ metricas.por_canal['mercadolivre']['qtd'] }} · TTS {{ metricas.por_canal['tiktok']['qtd'] }} · ALI {{ metricas.por_canal['aliexpress']['qtd'] }} · AMZ {{ metricas.por_canal['amazon']['qtd'] }} · SHN {{ metricas.por_canal['shein']['qtd'] }}
+                ALI {{ metricas.por_canal['aliexpress']['qtd'] }} · AMZ {{ metricas.por_canal['amazon']['qtd'] }} · MLB {{ metricas.por_canal['mercadolivre']['qtd'] }} · SHN {{ metricas.por_canal['shein']['qtd'] }} · SHP {{ metricas.por_canal['shopee']['qtd'] }} · TTS {{ metricas.por_canal['tiktok']['qtd'] }}
             </span>
         </div>
     </div>
@@ -165,32 +165,8 @@
                 <div class="form-group">
                     <label>Canal de Origem da Venda *</label>
                     <div class="sim-channel-grid">
-                        <label class="sim-channel-card is-selected" data-channel-card="shopee">
-                            <input type="radio" name="channel" value="shopee" checked>
-                            <span class="sim-channel-icon channel-icon-shopee">
-                                {{ channel_icon('shopee', 18, 2.0) }}
-                            </span>
-                            <span class="sim-channel-name">Shopee</span>
-                        </label>
-
-                        <label class="sim-channel-card" data-channel-card="mercadolivre">
-                            <input type="radio" name="channel" value="mercadolivre">
-                            <span class="sim-channel-icon channel-icon-mercadolivre">
-                                {{ channel_icon('mercadolivre', 18, 1.9) }}
-                            </span>
-                            <span class="sim-channel-name">Mercado Livre</span>
-                        </label>
-
-                        <label class="sim-channel-card" data-channel-card="tiktok">
-                            <input type="radio" name="channel" value="tiktok">
-                            <span class="sim-channel-icon channel-icon-tiktok">
-                                {{ channel_icon('tiktok', 18, 2.1) }}
-                            </span>
-                            <span class="sim-channel-name">TikTok Shop</span>
-                        </label>
-
-                        <label class="sim-channel-card" data-channel-card="aliexpress">
-                            <input type="radio" name="channel" value="aliexpress">
+                        <label class="sim-channel-card is-selected" data-channel-card="aliexpress">
+                            <input type="radio" name="channel" value="aliexpress" checked>
                             <span class="sim-channel-icon channel-icon-aliexpress">
                                 {{ channel_icon('aliexpress', 18, 2.0) }}
                             </span>
@@ -205,12 +181,36 @@
                             <span class="sim-channel-name">Amazon</span>
                         </label>
 
+                        <label class="sim-channel-card" data-channel-card="mercadolivre">
+                            <input type="radio" name="channel" value="mercadolivre">
+                            <span class="sim-channel-icon channel-icon-mercadolivre">
+                                {{ channel_icon('mercadolivre', 18, 1.9) }}
+                            </span>
+                            <span class="sim-channel-name">Mercado Livre</span>
+                        </label>
+
                         <label class="sim-channel-card" data-channel-card="shein">
                             <input type="radio" name="channel" value="shein">
                             <span class="sim-channel-icon channel-icon-shein">
                                 {{ channel_icon('shein', 18, 2.0) }}
                             </span>
                             <span class="sim-channel-name">Shein</span>
+                        </label>
+
+                        <label class="sim-channel-card" data-channel-card="shopee">
+                            <input type="radio" name="channel" value="shopee">
+                            <span class="sim-channel-icon channel-icon-shopee">
+                                {{ channel_icon('shopee', 18, 2.0) }}
+                            </span>
+                            <span class="sim-channel-name">Shopee</span>
+                        </label>
+
+                        <label class="sim-channel-card" data-channel-card="tiktok">
+                            <input type="radio" name="channel" value="tiktok">
+                            <span class="sim-channel-icon channel-icon-tiktok">
+                                {{ channel_icon('tiktok', 18, 2.1) }}
+                            </span>
+                            <span class="sim-channel-name">TikTok Shop</span>
                         </label>
                     </div>
                 </div>
@@ -309,7 +309,7 @@
                 <div class="webhook-inspector-header">
                     <div>
                         <span class="webhook-method-badge">POST</span>
-                        <code id="webhook-endpoint-url">/orders/webhook/shopee</code>
+                        <code id="webhook-endpoint-url">/orders/webhook/aliexpress</code>
                     </div>
                     <button type="button" class="btn-small" id="btn-copy-webhook">Copiar JSON</button>
                 </div>

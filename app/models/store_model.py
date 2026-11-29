@@ -3,12 +3,12 @@ from datetime import datetime
 from app.database import DatabaseConnection
 
 COLUNAS_CANAIS_VALIDAS = frozenset({
-    "shopee_shop_id",
-    "ml_user_id",
-    "tiktok_shop_id",
     "aliexpress_seller_id",
     "amazon_seller_id",
+    "ml_user_id",
     "shein_seller_id",
+    "shopee_shop_id",
+    "tiktok_shop_id",
 })
 
 

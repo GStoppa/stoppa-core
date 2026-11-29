@@ -86,73 +86,7 @@
             </div>
 
             <div class="channels-integration-list">
-                <!-- Canal 1: Shopee -->
-                <div class="channel-integration-item">
-                    <div class="channel-header-row">
-                        <div class="channel-title-box">
-                            <span class="channel-avatar channel-icon-shopee">
-                                {{ channel_icon('shopee', 18, 2.0) }}
-                            </span>
-                            <div>
-                                <strong class="channel-name">Shopee</strong>
-                                <span class="channel-desc">Shopee Open Platform API</span>
-                            </div>
-                        </div>
-                        <span class="badge-status {% if store and store.shopee_shop_id %}sync{% else %}warning{% endif %}">
-                            {% if store and store.shopee_shop_id %}Conectado{% else %}Pendente{% endif %}
-                        </span>
-                    </div>
-                    <div class="form-group mb-0">
-                        <label for="shopee_shop_id" style="font-size: 0.78rem;">Shop ID da Shopee</label>
-                        <input type="text" id="shopee_shop_id" name="shopee_shop_id" value="{{ store.shopee_shop_id if store else '' }}" class="form-control" placeholder="Ex: 123456789">
-                    </div>
-                </div>
-
-                <!-- Canal 2: Mercado Livre -->
-                <div class="channel-integration-item">
-                    <div class="channel-header-row">
-                        <div class="channel-title-box">
-                            <span class="channel-avatar channel-icon-mercadolivre">
-                                {{ channel_icon('mercadolivre', 18, 1.9) }}
-                            </span>
-                            <div>
-                                <strong class="channel-name">Mercado Livre</strong>
-                                <span class="channel-desc">Mercado Pago & Envios API v2</span>
-                            </div>
-                        </div>
-                        <span class="badge-status {% if store and store.ml_user_id %}sync{% else %}warning{% endif %}">
-                            {% if store and store.ml_user_id %}Conectado{% else %}Pendente{% endif %}
-                        </span>
-                    </div>
-                    <div class="form-group mb-0">
-                        <label for="ml_user_id" style="font-size: 0.78rem;">User ID / Seller ID (Mercado Livre)</label>
-                        <input type="text" id="ml_user_id" name="ml_user_id" value="{{ store.ml_user_id if store and store.ml_user_id else '' }}" class="form-control" placeholder="Ex: 987654321">
-                    </div>
-                </div>
-
-                <!-- Canal 3: TikTok Shop -->
-                <div class="channel-integration-item">
-                    <div class="channel-header-row">
-                        <div class="channel-title-box">
-                            <span class="channel-avatar channel-icon-tiktok">
-                                {{ channel_icon('tiktok', 18, 2.1) }}
-                            </span>
-                            <div>
-                                <strong class="channel-name">TikTok Shop</strong>
-                                <span class="channel-desc">TikTok Shop Partner API</span>
-                            </div>
-                        </div>
-                        <span class="badge-status {% if store and store.tiktok_shop_id %}sync{% else %}warning{% endif %}">
-                            {% if store and store.tiktok_shop_id %}Conectado{% else %}Pendente{% endif %}
-                        </span>
-                    </div>
-                    <div class="form-group mb-0">
-                        <label for="tiktok_shop_id" style="font-size: 0.78rem;">Shop Code / ID (TikTok Shop)</label>
-                        <input type="text" id="tiktok_shop_id" name="tiktok_shop_id" value="{{ store.tiktok_shop_id if store and store.tiktok_shop_id else '' }}" class="form-control" placeholder="Ex: TTS_BR_45892">
-                    </div>
-                </div>
-
-                <!-- Canal 4: AliExpress -->
+                <!-- Canal 1: AliExpress -->
                 <div class="channel-integration-item">
                     <div class="channel-header-row">
                         <div class="channel-title-box">
@@ -174,7 +108,7 @@
                     </div>
                 </div>
 
-                <!-- Canal 5: Amazon -->
+                <!-- Canal 2: Amazon -->
                 <div class="channel-integration-item">
                     <div class="channel-header-row">
                         <div class="channel-title-box">
@@ -196,7 +130,29 @@
                     </div>
                 </div>
 
-                <!-- Canal 6: Shein -->
+                <!-- Canal 3: Mercado Livre -->
+                <div class="channel-integration-item">
+                    <div class="channel-header-row">
+                        <div class="channel-title-box">
+                            <span class="channel-avatar channel-icon-mercadolivre">
+                                {{ channel_icon('mercadolivre', 18, 1.9) }}
+                            </span>
+                            <div>
+                                <strong class="channel-name">Mercado Livre</strong>
+                                <span class="channel-desc">Mercado Pago & Envios API v2</span>
+                            </div>
+                        </div>
+                        <span class="badge-status {% if store and store.ml_user_id %}sync{% else %}warning{% endif %}">
+                            {% if store and store.ml_user_id %}Conectado{% else %}Pendente{% endif %}
+                        </span>
+                    </div>
+                    <div class="form-group mb-0">
+                        <label for="ml_user_id" style="font-size: 0.78rem;">User ID / Seller ID (Mercado Livre)</label>
+                        <input type="text" id="ml_user_id" name="ml_user_id" value="{{ store.ml_user_id if store and store.ml_user_id else '' }}" class="form-control" placeholder="Ex: 987654321">
+                    </div>
+                </div>
+
+                <!-- Canal 4: Shein -->
                 <div class="channel-integration-item">
                     <div class="channel-header-row">
                         <div class="channel-title-box">
@@ -215,6 +171,50 @@
                     <div class="form-group mb-0">
                         <label for="shein_seller_id" style="font-size: 0.78rem;">Supplier / Merchant ID (Shein)</label>
                         <input type="text" id="shein_seller_id" name="shein_seller_id" value="{{ store.shein_seller_id if store and store.shein_seller_id else '' }}" class="form-control" placeholder="Ex: SHN_SUP_90412">
+                    </div>
+                </div>
+
+                <!-- Canal 5: Shopee -->
+                <div class="channel-integration-item">
+                    <div class="channel-header-row">
+                        <div class="channel-title-box">
+                            <span class="channel-avatar channel-icon-shopee">
+                                {{ channel_icon('shopee', 18, 2.0) }}
+                            </span>
+                            <div>
+                                <strong class="channel-name">Shopee</strong>
+                                <span class="channel-desc">Shopee Open Platform API</span>
+                            </div>
+                        </div>
+                        <span class="badge-status {% if store and store.shopee_shop_id %}sync{% else %}warning{% endif %}">
+                            {% if store and store.shopee_shop_id %}Conectado{% else %}Pendente{% endif %}
+                        </span>
+                    </div>
+                    <div class="form-group mb-0">
+                        <label for="shopee_shop_id" style="font-size: 0.78rem;">Shop ID da Shopee</label>
+                        <input type="text" id="shopee_shop_id" name="shopee_shop_id" value="{{ store.shopee_shop_id if store else '' }}" class="form-control" placeholder="Ex: 123456789">
+                    </div>
+                </div>
+
+                <!-- Canal 6: TikTok Shop -->
+                <div class="channel-integration-item">
+                    <div class="channel-header-row">
+                        <div class="channel-title-box">
+                            <span class="channel-avatar channel-icon-tiktok">
+                                {{ channel_icon('tiktok', 18, 2.1) }}
+                            </span>
+                            <div>
+                                <strong class="channel-name">TikTok Shop</strong>
+                                <span class="channel-desc">TikTok Shop Partner API</span>
+                            </div>
+                        </div>
+                        <span class="badge-status {% if store and store.tiktok_shop_id %}sync{% else %}warning{% endif %}">
+                            {% if store and store.tiktok_shop_id %}Conectado{% else %}Pendente{% endif %}
+                        </span>
+                    </div>
+                    <div class="form-group mb-0">
+                        <label for="tiktok_shop_id" style="font-size: 0.78rem;">Shop Code / ID (TikTok Shop)</label>
+                        <input type="text" id="tiktok_shop_id" name="tiktok_shop_id" value="{{ store.tiktok_shop_id if store and store.tiktok_shop_id else '' }}" class="form-control" placeholder="Ex: TTS_BR_45892">
                     </div>
                 </div>
             </div>

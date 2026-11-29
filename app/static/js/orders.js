@@ -1,11 +1,11 @@
 document.addEventListener("DOMContentLoaded", () => {
     const CHANNEL_PREFIXES = {
-        shopee: "SHP",
-        mercadolivre: "MLB",
-        tiktok: "TTS",
         aliexpress: "ALI",
         amazon: "AMZ",
-        shein: "SHN"
+        mercadolivre: "MLB",
+        shein: "SHN",
+        shopee: "SHP",
+        tiktok: "TTS"
     };
 
     const SAMPLE_CUSTOMERS = [
@@ -112,7 +112,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function getSelectedChannel() {
         const checked = formSimulate.querySelector('input[name="channel"]:checked');
-        return checked ? checked.value : "shopee";
+        return checked ? checked.value : "aliexpress";
     }
 
     function generateOrderCode(channel) {

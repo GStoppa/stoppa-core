@@ -1,17 +1,17 @@
 {% extends 'layouts/base.html' %}
 {% from 'partials/_channel_icon.html' import channel_icon %}
 
-{% block title %}Stoppa Core — Hub Multicanal & Blindagem de Estoque em Tempo Real{% endblock %}
+{% block title %}Stoppa Core — Estoque Sincronizado em Tempo Real para 6 Marketplaces{% endblock %}
 
 {% block meta %}
-<meta name="description" content="Centralize Shopee, Mercado Livre, TikTok Shop, AliExpress, Amazon e Shein em um único hub. Baixa física atômica em milissegundos, RBAC por equipe e auditoria imutável.">
+<meta name="description" content="Proteja sua reputação e sua margem contra vendas sem estoque. Sincronize AliExpress, Amazon, Mercado Livre, Shein, Shopee e TikTok Shop em tempo real.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Stoppa Core — Hub Multicanal de E-commerce">
-<meta property="og:description" content="Pare de perder margem e reputação com estoque furado. Sincronize 6 marketplaces em tempo real com auditoria cirúrgica.">
-<meta property="og:image" content="{{ url_for('static', filename='img/landing/core-sync-3d.jpg') }}">
+<meta property="og:title" content="Stoppa Core — Pare de Perder Reputação com Estoque Furado">
+<meta property="og:description" content="Centralize AliExpress, Amazon, Mercado Livre, Shein, Shopee e TikTok Shop com baixa automática de estoque, auditoria e controle de equipe.">
+<meta property="og:image" content="{{ url_for('static', filename='img/landing/hub-rings-clean.jpg') }}">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Stoppa Core — Blindagem Operacional Multicanal">
-<meta name="twitter:description" content="Sincronização física em tempo real para Shopee, Mercado Livre, TikTok Shop, AliExpress, Amazon e Shein.">
+<meta name="twitter:title" content="Stoppa Core — Gestão Multicanal em Tempo Real">
+<meta name="twitter:description" content="Sincronização imediata de estoque físico para 6 marketplaces sem planilhas manuais.">
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
 {% endblock %}
 
@@ -19,37 +19,40 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/landing.css') }}">
 {% endblock %}
 
-{# Mantém o seletor de tema exclusivamente integrado na navbar da landing #}
+{# O seletor de tema já vive de forma integrada na barra de navegação superior #}
 {% block theme_toggle %}{% endblock %}
 
 {% block body %}
-<div class="landing-wrapper" id="topo">
+<div class="sc-landing" id="topo">
 
-    <!-- Barra de Telemetria de Progresso de Leitura -->
-    <div class="scroll-telemetry-track" aria-hidden="true">
-        <div class="scroll-telemetry-bar" id="scroll-progress-bar"></div>
+    <!-- Barra discreta de progresso de leitura -->
+    <div class="sc-scroll-bar-wrap" aria-hidden="true">
+        <div class="sc-scroll-bar" id="scroll-progress-bar"></div>
     </div>
 
-    <!-- Navegação Superior (Compacta em Floating Pill ao Rolar) -->
-    <header class="landing-header" id="landing-header">
-        <div class="landing-nav-container">
-            <a href="#topo" class="landing-brand" aria-label="Stoppa Core — Início">
+    <!-- =====================================================================
+         NAVEGAÇÃO SUPERIOR MINIMALISTA (RESPONSIVA DE 320PX A 4K)
+         ===================================================================== -->
+    <header class="sc-header" id="landing-header">
+        <div class="sc-nav">
+            <a href="#topo" class="sc-brand" aria-label="Stoppa Core — Voltar ao início">
                 <img src="{{ url_for('static', filename='img/brand/stoppacore-light-H.png') }}"
-                     alt="Stoppa Core" class="landing-logo brand-light-only">
+                     alt="Stoppa Core" class="sc-brand-logo brand-light-only">
                 <img src="{{ url_for('static', filename='img/brand/stoppacore-dark-H.png') }}"
-                     alt="Stoppa Core" class="landing-logo brand-dark-only">
+                     alt="Stoppa Core" class="sc-brand-logo brand-dark-only">
             </a>
 
-            <nav class="landing-nav-links" aria-label="Navegação da página">
-                <a href="#demo" class="nav-anchor-link">Demo ao Vivo</a>
-                <a href="#operacao" class="nav-anchor-link">Operação</a>
-                <a href="#como-funciona" class="nav-anchor-link">Como Funciona</a>
-                <a href="#canais" class="nav-anchor-link">6 Canais</a>
-                <a href="#roi" class="nav-anchor-link">Calculadora ROI</a>
-                <a href="#faq" class="nav-anchor-link">FAQ</a>
+            <nav class="sc-nav-links" aria-label="Seções principais">
+                <a href="#risco" class="sc-nav-link" data-spy-link="risco">Por Que Usar</a>
+                <a href="#demonstracao" class="sc-nav-link" data-spy-link="demonstracao">Em Movimento</a>
+                <a href="#simulador" class="sc-nav-link" data-spy-link="simulador">Simulador</a>
+                <a href="#recursos" class="sc-nav-link" data-spy-link="recursos">Recursos</a>
+                <a href="#economia" class="sc-nav-link" data-spy-link="economia">Economia</a>
+                <a href="#planos" class="sc-nav-link" data-spy-link="planos">Planos</a>
+                <a href="#duvidas" class="sc-nav-link" data-spy-link="duvidas">Dúvidas</a>
             </nav>
 
-            <div class="landing-nav-actions">
+            <div class="sc-nav-actions">
                 <button type="button" class="theme-toggle-btn" id="theme-toggle-btn" title="Alternar Modo Claro/Escuro" aria-label="Alternar Tema">
                     <span class="theme-toggle-track">
                         <span class="theme-toggle-thumb"></span>
@@ -74,1053 +77,1127 @@
                     </span>
                 </button>
 
-                <a href="{{ url_for('auth.login') }}" class="btn-nav-login">Entrar</a>
-                <a href="{{ url_for('auth.register') }}" class="btn-nav-register magnetic-btn">
-                    <span>Criar Conta Grátis</span>
+                <a href="{{ url_for('auth.login') }}" class="sc-nav-login">Entrar</a>
+                <a href="{{ url_for('auth.register') }}" class="sc-nav-cta">
+                    <span>Criar Conta<span class="sc-cta-free-suffix"> Grátis</span></span>
                 </a>
+
+                <button type="button"
+                        class="sc-burger-btn"
+                        id="mobile-menu-open"
+                        aria-label="Abrir menu de navegação"
+                        aria-expanded="false"
+                        aria-controls="mobile-menu-drawer">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="4" y1="7" x2="20" y2="7"></line>
+                        <line x1="4" y1="12" x2="20" y2="12"></line>
+                        <line x1="10" y1="17" x2="20" y2="17"></line>
+                    </svg>
+                </button>
             </div>
         </div>
     </header>
 
-    <main>
-        <!-- =================================================================
-             1. HERO EDITORIAL + PALCO WEB 3D INTERATIVO
-             ================================================================= -->
-        <section class="landing-hero">
-            <div class="hero-grid-pattern" aria-hidden="true"></div>
-            <div class="hero-glow-bg" aria-hidden="true"></div>
-
-            <!-- Cena WebGL / Three.js Adaptativa (Dark & Light) -->
-            <div class="hero-3d-stage" aria-hidden="true">
-                <canvas id="hero-3d-canvas"></canvas>
+    <!-- Menu Mobile em Tela Cheia -->
+    <div class="sc-mobile-menu" id="mobile-menu-drawer" aria-hidden="true">
+        <div class="sc-mobile-menu-inner">
+            <div class="sc-mobile-menu-head">
+                <span class="sc-eyebrow" style="margin-bottom: 0;">
+                    <span class="sc-eyebrow-dot"></span>
+                    Menu Principal
+                </span>
+                <button type="button" class="sc-mobile-close" id="mobile-menu-close" aria-label="Fechar menu">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
             </div>
 
-            <div class="hero-split-container">
-                <div class="hero-copy-col">
-                    <div class="hero-telemetry-bar hero-stagger">
-                        <span class="hero-badge">
-                            <span class="badge-pulse"></span>
-                            <span>SYS // 01 · BLINDAGEM MULTICANAL</span>
-                        </span>
-                        <span class="telemetry-chip">6 Canais Ativos</span>
-                        <span class="telemetry-chip">WAL Sync ~12ms</span>
+            <nav class="sc-mobile-nav-list" aria-label="Menu mobile">
+                <a href="#risco" class="sc-mobile-nav-link"><span>Por Que Proteger o Estoque</span><span>&rarr;</span></a>
+                <a href="#demonstracao" class="sc-mobile-nav-link"><span>Demonstração em Vídeo</span><span>&rarr;</span></a>
+                <a href="#simulador" class="sc-mobile-nav-link"><span>Simulador ao Vivo</span><span>&rarr;</span></a>
+                <a href="#recursos" class="sc-mobile-nav-link"><span>Recursos & Equipe</span><span>&rarr;</span></a>
+                <a href="#canais" class="sc-mobile-nav-link"><span>6 Lojas Integradas</span><span>&rarr;</span></a>
+                <a href="#economia" class="sc-mobile-nav-link"><span>Calculadora de Economia</span><span>&rarr;</span></a>
+                <a href="#planos" class="sc-mobile-nav-link"><span>Planos & Acesso</span><span>&rarr;</span></a>
+                <a href="#duvidas" class="sc-mobile-nav-link"><span>Perguntas Frequentes</span><span>&rarr;</span></a>
+            </nav>
+
+            <div class="sc-mobile-menu-actions">
+                <a href="{{ url_for('auth.login') }}" class="sc-btn-secondary sc-w-full">Entrar</a>
+                <a href="{{ url_for('auth.register') }}" class="sc-btn-primary sc-w-full">Criar Conta Grátis</a>
+            </div>
+        </div>
+    </div>
+
+    <main>
+        <!-- =================================================================
+             1. HERO PRINCIPAL + PALCO WEBGL 3D DEDICADO (ZERO POLUIÇÃO)
+             ================================================================= -->
+        <section class="sc-hero">
+            <div class="sc-hero-ambient" aria-hidden="true"></div>
+
+            <div class="sc-container sc-hero-grid">
+                <div class="sc-hero-copy">
+                    <div class="sc-hero-pill hero-enter hero-enter-1">
+                        <span class="sc-live-dot"></span>
+                        <span>Sincronização Multicanal em Tempo Real</span>
                     </div>
 
-                    <h1 class="hero-title hero-stagger">
-                        Pare de perder reputação e dinheiro com <span class="highlight">estoque furado</span>.
+                    <h1 class="sc-h1 hero-enter hero-enter-2">
+                        Uma venda sem estoque derruba meses da sua reputação.
+                        <span class="sc-h1-accent">Blindamos suas 6 lojas.</span>
                     </h1>
 
-                    <p class="hero-subtitle hero-stagger">
-                        Centralize suas operações da <strong>Shopee, Mercado Livre, TikTok Shop, AliExpress, Amazon e Shein</strong> em um núcleo de engenharia preciso. Vendeu em um canal, o saldo físico é abatido com travamento atômico em tempo real.
+                    <p class="sc-hero-sub hero-enter hero-enter-3">
+                        Centralize <strong>AliExpress, Amazon, Mercado Livre, Shein, Shopee e TikTok Shop</strong> em um único lugar. Vendeu em uma loja, o saldo físico baixa automaticamente em todas as outras — sem planilhas e sem sustos de madrugada.
                     </p>
 
-                    <div class="hero-actions hero-stagger">
-                        <a href="{{ url_for('auth.register') }}" class="btn-hero-primary magnetic-btn">
-                            <span>Blindar Minha Loja Agora</span>
+                    <div class="sc-hero-ctas hero-enter hero-enter-4">
+                        <a href="{{ url_for('auth.register') }}" class="sc-btn-primary magnetic-cta">
+                            <span>Blindar Meu Estoque Grátis</span>
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <line x1="5" y1="12" x2="19" y2="12"></line>
                                 <polyline points="12 5 19 12 12 19"></polyline>
                             </svg>
                         </a>
-                        <a href="#demo" class="btn-hero-secondary magnetic-btn">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+
+                        <button type="button" class="sc-btn-secondary" data-open-video-modal>
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polygon points="6 3 20 12 6 21 6 3"></polygon>
                             </svg>
-                            <span>Testar Simulador ao Vivo</span>
-                        </a>
+                            <span>Ver em 45 Segundos</span>
+                        </button>
                     </div>
 
-                    <div class="hero-trust-bar hero-stagger">
-                        <span class="trust-item">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-                            Sem cartão no cadastro
+                    <div class="sc-hero-guarantees hero-enter hero-enter-5">
+                        <span class="sc-guarantee-item">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                            Sem cartão de crédito
                         </span>
-                        <span class="trust-item">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                            Isolamento estrito por loja
+                        <span class="sc-guarantee-item">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                            Pronto em 3 minutos
                         </span>
-                        <span class="trust-item">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                            Setup operacional em 3 minutos
+                        <span class="sc-guarantee-item">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                            Acesso separado para equipe
                         </span>
                     </div>
                 </div>
 
-                <!-- Coluna Direita: HUD Orbital 3D & Telemetria dos 6 Marketplaces -->
-                <div class="hero-orbital-col hero-stagger">
-                    <div class="orbital-hud-frame tilt-card" data-tilt-max="6">
-                        <div class="orbital-hud-top">
-                            <span class="mono-tag">CORE // ORBITAL TELEMETRY</span>
-                            <span class="orbital-live-indicator">
-                                <span class="status-pulse-dot"></span>
-                                ONLINE · 6 NÓS
-                            </span>
-                        </div>
+                <!-- Palco WebGL 3D Exclusivo e Isolado -->
+                <div class="sc-hero-stage-card sc-tilt-3d hero-enter hero-enter-3">
+                    <div class="sc-stage-top">
+                        <span class="sc-stage-tag">Núcleo Giroscópico 3D · Arcos Ativos</span>
+                        <span class="sc-stage-status">
+                            <span class="sc-status-green-dot"></span>
+                            6 Canais Sincronizados
+                        </span>
+                    </div>
 
-                        <div class="orbital-visual-viewport" id="orbital-3d-anchor">
-                            <div class="orbital-center-badge">
-                                <span class="orbital-core-ring"></span>
-                                <span class="orbital-core-label">STOPPA<br><strong>CORE</strong></span>
-                            </div>
-                            <div class="orbital-node node-pos-1" data-node-channel="shopee">
-                                {{ channel_icon('shopee', 16, 2.1) }}
-                                <span>Shopee</span>
-                            </div>
-                            <div class="orbital-node node-pos-2" data-node-channel="mercadolivre">
-                                {{ channel_icon('mercadolivre', 16, 2.0) }}
-                                <span>M. Livre</span>
-                            </div>
-                            <div class="orbital-node node-pos-3" data-node-channel="tiktok">
-                                {{ channel_icon('tiktok', 16, 2.1) }}
-                                <span>TikTok</span>
-                            </div>
-                            <div class="orbital-node node-pos-4" data-node-channel="amazon">
-                                {{ channel_icon('amazon', 16, 2.1) }}
-                                <span>Amazon</span>
-                            </div>
-                            <div class="orbital-node node-pos-5" data-node-channel="shein">
-                                {{ channel_icon('shein', 16, 2.1) }}
-                                <span>Shein</span>
-                            </div>
-                            <div class="orbital-node node-pos-6" data-node-channel="aliexpress">
-                                {{ channel_icon('aliexpress', 16, 2.1) }}
-                                <span>AliExpress</span>
-                            </div>
-                        </div>
+                    <div class="sc-3d-viewport"
+                         id="hero-3d-stage"
+                         data-rive-src="{{ url_for('static', filename='rive/hub-sync.riv') }}"
+                         data-rive-state-machine="StoppaStateMachine"
+                         title="Mova o cursor para girar a escultura 3D">
+                        <canvas id="hero-3d-canvas"></canvas>
+                    </div>
 
-                        <div class="orbital-hud-metrics">
-                            <div class="hud-mini-stat">
-                                <span class="mono-label">LOCK ENGINE</span>
-                                <strong>BEGIN IMMEDIATE</strong>
-                            </div>
-                            <div class="hud-mini-stat">
-                                <span class="mono-label">WEBHOOK AUTH</span>
-                                <strong>X-Webhook-Secret</strong>
-                            </div>
-                            <div class="hud-mini-stat">
-                                <span class="mono-label">IDEMPOTÊNCIA</span>
-                                <strong>100% Ativa</strong>
-                            </div>
-                        </div>
+                    <!-- 6 Canais em Ordem Alfabética (Interativos com o Satélite 3D) -->
+                    <div class="sc-stage-channels" role="group" aria-label="Destacar canal na cena 3D">
+                        <button type="button" class="sc-stage-ch-chip" data-stage-channel="aliexpress" data-channel-idx="0">
+                            {{ channel_icon('aliexpress', 14, 2.1) }}
+                            <span>AliExpress</span>
+                        </button>
+                        <button type="button" class="sc-stage-ch-chip" data-stage-channel="amazon" data-channel-idx="1">
+                            {{ channel_icon('amazon', 14, 2.1) }}
+                            <span>Amazon</span>
+                        </button>
+                        <button type="button" class="sc-stage-ch-chip" data-stage-channel="mercadolivre" data-channel-idx="2">
+                            {{ channel_icon('mercadolivre', 14, 2.0) }}
+                            <span>Mercado Livre</span>
+                        </button>
+                        <button type="button" class="sc-stage-ch-chip" data-stage-channel="shein" data-channel-idx="3">
+                            {{ channel_icon('shein', 14, 2.1) }}
+                            <span>Shein</span>
+                        </button>
+                        <button type="button" class="sc-stage-ch-chip" data-stage-channel="shopee" data-channel-idx="4">
+                            {{ channel_icon('shopee', 14, 2.1) }}
+                            <span>Shopee</span>
+                        </button>
+                        <button type="button" class="sc-stage-ch-chip" data-stage-channel="tiktok" data-channel-idx="5">
+                            {{ channel_icon('tiktok', 14, 2.1) }}
+                            <span>TikTok Shop</span>
+                        </button>
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- =================================================================
-             2. FAIXA CINÉTICA (KINETIC MARQUEE RIBBON)
-             ================================================================= -->
-        <div class="kinetic-marquee" aria-label="Destaques operacionais Stoppa Core">
-            <div class="kinetic-marquee-track">
-                <div class="kinetic-marquee-group">
-                    <span>SHOPEE OPEN API</span>
-                    <i class="marquee-sep"></i>
-                    <span>MERCADO LIVRE</span>
-                    <i class="marquee-sep"></i>
-                    <span>TIKTOK SHOP</span>
-                    <i class="marquee-sep"></i>
-                    <span>ALIEXPRESS</span>
-                    <i class="marquee-sep"></i>
-                    <span>AMAZON SP-API</span>
-                    <i class="marquee-sep"></i>
-                    <span>SHEIN MARKETPLACE</span>
-                    <i class="marquee-sep"></i>
-                    <span>BAIXA FÍSICA ATÔMICA</span>
-                    <i class="marquee-sep"></i>
-                    <span>AUDITORIA IMUTÁVEL</span>
-                    <i class="marquee-sep"></i>
-                    <span>RBAC EM 3 NÍVEIS</span>
-                    <i class="marquee-sep"></i>
-                </div>
-                <div class="kinetic-marquee-group" aria-hidden="true">
-                    <span>SHOPEE OPEN API</span>
-                    <i class="marquee-sep"></i>
-                    <span>MERCADO LIVRE</span>
-                    <i class="marquee-sep"></i>
-                    <span>TIKTOK SHOP</span>
-                    <i class="marquee-sep"></i>
-                    <span>ALIEXPRESS</span>
-                    <i class="marquee-sep"></i>
-                    <span>AMAZON SP-API</span>
-                    <i class="marquee-sep"></i>
-                    <span>SHEIN MARKETPLACE</span>
-                    <i class="marquee-sep"></i>
-                    <span>BAIXA FÍSICA ATÔMICA</span>
-                    <i class="marquee-sep"></i>
-                    <span>AUDITORIA IMUTÁVEL</span>
-                    <i class="marquee-sep"></i>
-                    <span>RBAC EM 3 NÍVEIS</span>
-                    <i class="marquee-sep"></i>
+        <!-- Faixa Minimalista de Integrações (Ordem Alfabética) -->
+        <div class="sc-channels-strip">
+            <div class="sc-container sc-strip-inner">
+                <span class="sc-strip-caption">Compatível com os 6 maiores canais do varejo digital:</span>
+                <div class="sc-strip-logos">
+                    <span class="sc-strip-badge">{{ channel_icon('aliexpress', 15, 2.1) }} AliExpress</span>
+                    <span class="sc-strip-badge">{{ channel_icon('amazon', 15, 2.1) }} Amazon</span>
+                    <span class="sc-strip-badge">{{ channel_icon('mercadolivre', 15, 2.0) }} Mercado Livre</span>
+                    <span class="sc-strip-badge">{{ channel_icon('shein', 15, 2.1) }} Shein</span>
+                    <span class="sc-strip-badge">{{ channel_icon('shopee', 15, 2.1) }} Shopee</span>
+                    <span class="sc-strip-badge">{{ channel_icon('tiktok', 15, 2.1) }} TikTok Shop</span>
                 </div>
             </div>
         </div>
 
         <!-- =================================================================
-             3. PALCO INTERATIVO: SIMULE UMA VENDA AO VIVO (#demo)
+             2. AGITAÇÃO DA DOR (MARKETING PAS — NECESSIDADE REAL DO SERVIÇO)
              ================================================================= -->
-        <section class="landing-live-stage" id="demo">
-            <div class="section-header reveal-on-scroll">
-                <span class="channels-label">Demonstração Interativa em Tempo Real</span>
-                <h2 class="section-title">Experimente o núcleo antes mesmo de criar conta</h2>
-                <p class="section-subtitle">Escolha um marketplace abaixo, dispare uma venda simulada e veja o saldo físico, o faturamento e a trilha de auditoria reagirem na hora.</p>
-            </div>
-
-            <!-- Barra de Controle do Simulador ao Vivo -->
-            <div class="live-sim-controls reveal-on-scroll">
-                <div class="live-sim-channels" role="radiogroup" aria-label="Escolha o canal para simular venda">
-                    <button type="button" class="sim-pill is-active" data-sim-channel="shein" data-sim-label="Shein" data-sim-prefix="SHN">
-                        {{ channel_icon('shein', 15, 2.1) }}
-                        <span>Shein</span>
-                    </button>
-                    <button type="button" class="sim-pill" data-sim-channel="shopee" data-sim-label="Shopee" data-sim-prefix="SHP">
-                        {{ channel_icon('shopee', 15, 2.1) }}
-                        <span>Shopee</span>
-                    </button>
-                    <button type="button" class="sim-pill" data-sim-channel="mercadolivre" data-sim-label="Mercado Livre" data-sim-prefix="MLB">
-                        {{ channel_icon('mercadolivre', 15, 2.0) }}
-                        <span>Mercado Livre</span>
-                    </button>
-                    <button type="button" class="sim-pill" data-sim-channel="amazon" data-sim-label="Amazon" data-sim-prefix="AMZ">
-                        {{ channel_icon('amazon', 15, 2.1) }}
-                        <span>Amazon</span>
-                    </button>
-                    <button type="button" class="sim-pill" data-sim-channel="tiktok" data-sim-label="TikTok Shop" data-sim-prefix="TTS">
-                        {{ channel_icon('tiktok', 15, 2.1) }}
-                        <span>TikTok Shop</span>
-                    </button>
-                    <button type="button" class="sim-pill" data-sim-channel="aliexpress" data-sim-label="AliExpress" data-sim-prefix="ALI">
-                        {{ channel_icon('aliexpress', 15, 2.1) }}
-                        <span>AliExpress</span>
-                    </button>
+        <section class="sc-section" id="risco">
+            <div class="sc-container">
+                <div class="sc-section-head reveal-block">
+                    <span class="sc-eyebrow">
+                        <span class="sc-eyebrow-dot"></span>
+                        O Custo Invisível do Controle Manual
+                    </span>
+                    <h2 class="sc-h2">Quanto custa continuar atualizando estoque no braço?</h2>
+                    <p class="sc-lead">Quem vende em mais de um canal sabe: basta um único produto acabar no sábado à noite para começar um efeito dominó contra a sua conta.</p>
                 </div>
 
-                <button type="button" class="btn-live-trigger magnetic-btn" id="btn-landing-sim-sale">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
-                    </svg>
-                    <span>Disparar Venda Simulada</span>
-                </button>
-            </div>
+                <div class="sc-pain-grid">
+                    <article class="sc-pain-card reveal-item">
+                        <div class="sc-pain-step">
+                            <span class="sc-pain-num">01 · O Gatilho</span>
+                            <span class="sc-pain-icon">
+                                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                            </span>
+                        </div>
+                        <h3>A última peça vende em duas lojas</h3>
+                        <p>Um cliente compra na Shopee às 23h40. Antes de alguém abrir a planilha de manhã, outro cliente compra o mesmo item no Mercado Livre.</p>
+                    </article>
 
-            <!-- Janela 3D Perspective Tilt do Hub -->
-            <div class="hero-preview-window tilt-card reveal-on-scroll" id="live-mockup-window" data-tilt-max="4">
-                <div class="window-topbar">
-                    <div class="window-dots" aria-hidden="true">
-                        <span class="dot-red"></span>
-                        <span class="dot-yellow"></span>
-                        <span class="dot-green"></span>
-                    </div>
+                    <article class="sc-pain-card reveal-item">
+                        <div class="sc-pain-step">
+                            <span class="sc-pain-num">02 · A Penalidade</span>
+                            <span class="sc-pain-icon">
+                                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                            </span>
+                        </div>
+                        <h3>Cancelamento derruba seu termômetro</h3>
+                        <p>Cancelar pedido por falta de estoque pune sua reputação na plataforma, tira selos de destaque e reduz a entrega orgânica de todos os seus anúncios.</p>
+                    </article>
 
-                    <div class="window-tabs" role="tablist" aria-label="Visualizações do painel Stoppa Core">
-                        <button type="button" class="window-tab is-active" role="tab" aria-selected="true" data-preview-tab="overview">
-                            Visão Geral
-                        </button>
-                        <button type="button" class="window-tab" role="tab" aria-selected="false" data-preview-tab="orders">
-                            Pedidos & Webhooks
-                            <span class="tab-counter" id="sim-orders-badge">14</span>
-                        </button>
-                        <button type="button" class="window-tab" role="tab" aria-selected="false" data-preview-tab="audit">
-                            Auditoria Forense
-                        </button>
-                    </div>
-
-                    <div class="window-status">
-                        <span class="status-pulse-dot"></span>
-                        <span id="live-sync-status-text">Hub Sincronizado</span>
-                    </div>
+                    <article class="sc-pain-card reveal-item">
+                        <div class="sc-pain-step">
+                            <span class="sc-pain-num">03 · O Prejuízo</span>
+                            <span class="sc-pain-icon">
+                                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+                            </span>
+                        </div>
+                        <h3>Estoque travado por medo de vender</h3>
+                        <p>Para evitar furos, você divide o saldo em pedacinhos entre as lojas — deixando mercadoria parada no galpão enquanto perde vendas prontas.</p>
+                    </article>
                 </div>
 
-                <div class="window-body">
-                    <!-- ABA 1: VISÃO GERAL -->
-                    <div class="preview-pane is-active" data-pane="overview">
-                        <div class="mockup-header-row">
-                            <div>
-                                <span class="mockup-hub-title">Visão Geral da Operação</span>
-                                <span class="mockup-hub-sub">Monitoramento em tempo real de produtos, saídas multicanal e patrimônio</span>
-                            </div>
-                            <div class="mockup-quick-badge">
-                                <span>6 Canais Ativos</span>
-                            </div>
-                        </div>
-
-                        <div class="mockup-kpi-grid">
-                            <div class="mockup-kpi" id="kpi-card-stock">
-                                <div class="mockup-kpi-top">
-                                    <span class="mockup-label">Estoque Físico Total</span>
-                                    <span class="mockup-kpi-icon icon-kpi-blue">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
-                                    </span>
-                                </div>
-                                <div class="mockup-val">
-                                    <span id="sim-stock-val" data-countup="1420">1.420</span> <small>un</small>
-                                </div>
-                                <span class="mockup-sub">Em 48 anúncios ativos</span>
-                            </div>
-
-                            <div class="mockup-kpi">
-                                <div class="mockup-kpi-top">
-                                    <span class="mockup-label">Catálogo & Grade</span>
-                                    <span class="mockup-kpi-icon icon-kpi-blue">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></svg>
-                                    </span>
-                                </div>
-                                <div class="mockup-val">
-                                    <span data-countup="184">184</span> <small>SKUs</small>
-                                </div>
-                                <span class="mockup-sub">Variações com EAN único</span>
-                            </div>
-
-                            <div class="mockup-kpi" id="kpi-card-revenue">
-                                <div class="mockup-kpi-top">
-                                    <span class="mockup-label">Patrimônio & Receita</span>
-                                    <span class="mockup-kpi-icon icon-kpi-green">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/><path d="m16.71 13.88.7.71-2.82 2.82"/></svg>
-                                    </span>
-                                </div>
-                                <div class="mockup-val text-emerald" id="sim-revenue-val">R$ 148.920,00</div>
-                                <span class="mockup-sub text-emerald">Lucro Proj.: R$ 51.824,00 (34,80%)</span>
-                            </div>
-
-                            <div class="mockup-kpi">
-                                <div class="mockup-kpi-top">
-                                    <span class="mockup-label">Saúde Operacional</span>
-                                    <span class="mockup-kpi-icon icon-kpi-green">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
-                                    </span>
-                                </div>
-                                <div class="mockup-val text-emerald">100% <small>Em Dia</small></div>
-                                <span class="mockup-sub">Zero divergência entre canais</span>
-                            </div>
-                        </div>
-
-                        <!-- Feed Ao Vivo de Eventos Sincronizados -->
-                        <div class="mockup-live-feed">
-                            <div class="live-feed-header">
-                                <span class="mono-tag">LIVE STREAM // EVENTOS DE ESTOQUE</span>
-                                <span class="live-feed-hint">Clique em "Disparar Venda Simulada" acima para testar</span>
-                            </div>
-                            <div class="live-feed-list" id="sim-live-feed">
-                                <div class="live-feed-row">
-                                    <span class="feed-badge badge-shein">Shein</span>
-                                    <span class="feed-code">#SHN-261126-8410</span>
-                                    <span class="feed-sku">SKU: JAQ-CORTA-P · Jaqueta Corta-Vento Preta (P)</span>
-                                    <strong class="feed-delta">-1 un → 1.420 un</strong>
-                                    <span class="feed-time">agora</span>
-                                </div>
-                                <div class="live-feed-row">
-                                    <span class="feed-badge badge-meli">Mercado Livre</span>
-                                    <span class="feed-code">#MLB-261126-7732</span>
-                                    <span class="feed-sku">SKU: TEN-RUN-41 · Tênis Performance Carbon (41)</span>
-                                    <strong class="feed-delta">-2 un → 1.421 un</strong>
-                                    <span class="feed-time">há 2 min</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- ABA 2: PEDIDOS & WEBHOOKS -->
-                    <div class="preview-pane" data-pane="orders" hidden>
-                        <div class="mockup-split-orders">
-                            <div class="mockup-orders-table-wrap">
-                                <span class="mono-tag">FILA DE EXPEDIÇÃO MULTICANAL</span>
-                                <div class="mini-orders-list" id="sim-orders-list">
-                                    <div class="mini-order-item">
-                                        <div>
-                                            <strong>#SHN-261126-8410</strong>
-                                            <small>Shein · Mariana Alves · 1 un</small>
-                                        </div>
-                                        <span class="mini-status-pill pill-paid">Pago · Baixado</span>
-                                    </div>
-                                    <div class="mini-order-item">
-                                        <div>
-                                            <strong>#AMZ-261126-5190</strong>
-                                            <small>Amazon · Rafael Duarte · 2 un</small>
-                                        </div>
-                                        <span class="mini-status-pill pill-shipped">Enviado</span>
-                                    </div>
-                                    <div class="mini-order-item">
-                                        <div>
-                                            <strong>#SHP-261126-3094</strong>
-                                            <small>Shopee · Camila Rocha · 1 un</small>
-                                        </div>
-                                        <span class="mini-status-pill pill-paid">Pago · Baixado</span>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="mockup-webhook-box">
-                                <div class="webhook-box-head">
-                                    <span class="mono-tag">POST /orders/webhook/<span id="sim-wh-channel">shein</span></span>
-                                    <span class="mono-ok">HTTP 201</span>
-                                </div>
-                                <pre class="mockup-json-code" id="sim-wh-json">{
-  "store_id": 1,
-  "external_order_id": "SHN-261126-8410",
-  "status": "pago",
-  "items": [
-    { "sku": "JAQ-CORTA-P", "quantity": 1, "unit_price": 189.90 }
-  ]
-}</pre>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- ABA 3: AUDITORIA FORENSE -->
-                    <div class="preview-pane" data-pane="audit" hidden>
-                        <div class="mockup-audit-wrap">
-                            <div class="live-feed-header">
-                                <span class="mono-tag">STOCK_MOVEMENTS // TRILHA IMUTÁVEL</span>
-                                <span class="live-feed-hint">Nenhum registro pode ser apagado ou sobrescrito sem lastro</span>
-                            </div>
-                            <div class="mini-audit-list" id="sim-audit-list">
-                                <div class="mini-audit-row">
-                                    <code>JAQ-CORTA-P</code>
-                                    <span class="mini-audit-type type-out">Saída (-1)</span>
-                                    <span>1.421 un → <strong>1.420 un</strong></span>
-                                    <span class="mini-audit-actor">Webhook / Automação</span>
-                                </div>
-                                <div class="mini-audit-row">
-                                    <code>TEN-RUN-41</code>
-                                    <span class="mini-audit-type type-out">Saída (-2)</span>
-                                    <span>1.423 un → <strong>1.421 un</strong></span>
-                                    <span class="mini-audit-actor">Webhook / Automação</span>
-                                </div>
-                                <div class="mini-audit-row">
-                                    <code>CAM-TECH-M</code>
-                                    <span class="mini-audit-type type-adj">Ajuste (Δ 5)</span>
-                                    <span>40 un → <strong>45 un</strong></span>
-                                    <span class="mini-audit-actor">Administrador (Owner)</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                <div class="sc-pain-callout reveal-block">
+                    <p><strong>Com o Stoppa Core, 100% do seu estoque gira nas 6 lojas ao mesmo tempo</strong> — com bloqueio imediato a cada compra confirmada.</p>
+                    <a href="#simulador" class="sc-btn-secondary">Testar no Simulador Agora &rarr;</a>
                 </div>
             </div>
         </section>
 
         <!-- =================================================================
-             4. BENTO EDITORIAL DE OPERAÇÃO + ARTES 3D + DEMO RBAC (#operacao)
+             3. DEMONSTRAÇÃO EM VÍDEO & MOTION REEL (#demonstracao)
              ================================================================= -->
-        <section class="landing-bento-section" id="operacao">
-            <div class="section-header reveal-on-scroll">
-                <span class="channels-label">Engenharia Visual & Operacional</span>
-                <h2 class="section-title">Construído para o ritmo real de quem vende todos os dias</h2>
-                <p class="section-subtitle">Do recebimento de mercadoria no galpão ao disparo de webhooks de madrugada: cada camada protege sua margem e sua reputação.</p>
-            </div>
+        <section class="sc-section sc-section-alt" id="demonstracao">
+            <div class="sc-container">
+                <div class="sc-section-head reveal-block">
+                    <span class="sc-eyebrow">
+                        <span class="sc-eyebrow-dot"></span>
+                        Demonstração Visual em Movimento
+                    </span>
+                    <h2 class="sc-h2">Veja como o Stoppa Core protege cada venda</h2>
+                    <p class="sc-lead">Acompanhe o ciclo completo desde o pedido aprovado até a atualização automática das 6 lojas e a trava contra saldo negativo.</p>
+                </div>
 
-            <div class="editorial-bento-grid">
-                <!-- Card 1 (7 Colunas): Arte 3D Core Sync + Motion Óptico -->
-                <article class="bento-card bento-span-7 spotlight-card reveal-on-scroll">
-                    <div class="bento-media-wrap">
-                        <img src="{{ url_for('static', filename='img/landing/core-sync-3d.jpg') }}"
-                             alt="Módulos de estoque conectados por feixes ópticos de sincronização"
-                             class="bento-img parallax-img" loading="lazy">
-                        <div class="bento-media-overlay">
-                            <span class="mono-badge-overlay">01 // BARRAMENTO ATÔMICO</span>
-                            <svg class="bento-pulse-svg" viewBox="0 0 400 80" fill="none" aria-hidden="true">
-                                <path d="M0 40 H140 L170 16 H260 L290 40 H400" stroke="rgba(249,115,22,0.35)" stroke-width="1.5"/>
-                                <path class="animated-beam-path" d="M0 40 H140 L170 16 H260 L290 40 H400" stroke="#F97316" stroke-width="2.5" stroke-linecap="round"/>
-                            </svg>
+                <div class="sc-video-showcase reveal-block">
+                    <div class="media-video-stage">
+                        <video muted loop playsinline preload="metadata"
+                               poster="{{ url_for('static', filename='img/landing/hub-rings-clean.jpg') }}"
+                               data-video-src="{{ url_for('static', filename='video/landing/sync-reel.mp4') }}"
+                               aria-label="Vídeo demonstrativo de sincronização multicanal">
+                        </video>
+
+                        <canvas class="sc-reel-canvas" id="inline-reel-canvas" aria-label="Animação em tempo real da sincronização entre 6 lojas"></canvas>
+
+                        <div class="sc-reel-hud">
+                            <button type="button" class="sc-reel-play-btn" id="btn-inline-reel-toggle" data-playing="true" aria-label="Pausar demonstração">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+                                <span data-play-label>Pausar</span>
+                            </button>
+                            <div class="sc-reel-track" aria-hidden="true">
+                                <div class="sc-reel-progress" id="inline-reel-progress"></div>
+                            </div>
+                            <span class="sc-reel-metric-pill">60 FPS · Ao Vivo</span>
                         </div>
                     </div>
-                    <div class="bento-content">
-                        <h3>Sincronização Física contra Vendas Simultâneas</h3>
-                        <p>Transações blindadas com <code>BEGIN IMMEDIATE</code> em SQLite WAL Mode. Se dois pedidos chegam no mesmo segundo para a última peça do estoque, o primeiro reserva e o segundo é bloqueado sem deixar saldo negativo.</p>
-                    </div>
-                </article>
 
-                <!-- Card 2 (5 Colunas): Arte Estúdio Operação / Galpão -->
-                <article class="bento-card bento-span-5 spotlight-card reveal-on-scroll">
-                    <div class="bento-media-wrap">
-                        <img src="{{ url_for('static', filename='img/landing/operation-studio.jpg') }}"
-                             alt="Conferência de pacotes em galpão moderno com leitura óptica"
-                             class="bento-img parallax-img" loading="lazy">
-                        <div class="bento-media-overlay">
-                            <span class="mono-badge-overlay">02 // CHÃO DE EXPEDIÇÃO</span>
+                    <div class="sc-video-side">
+                        <div class="sc-chapter-tabs" role="tablist" aria-label="Etapas da demonstração">
+                            <button type="button" class="sc-chapter-btn is-active" role="tab" aria-selected="true" data-reel-chapter="0">
+                                01 · Pedido recebido e reservado
+                            </button>
+                            <button type="button" class="sc-chapter-btn" role="tab" aria-selected="false" data-reel-chapter="1">
+                                02 · Saldo atualizado nas 6 lojas
+                            </button>
+                            <button type="button" class="sc-chapter-btn" role="tab" aria-selected="false" data-reel-chapter="2">
+                                03 · Trava da última peça e auditoria
+                            </button>
                         </div>
-                    </div>
-                    <div class="bento-content">
-                        <h3>Conferência Rápida & Estorno Inteligente</h3>
-                        <p>Ajustes rápidos com trava contra formulários desatualizados e devolução automática das unidades ao estoque físico caso um pedido seja cancelado.</p>
-                    </div>
-                </article>
 
-                <!-- Card 3 (5 Colunas): Arte 3D Grade de SKUs -->
-                <article class="bento-card bento-span-5 spotlight-card reveal-on-scroll">
-                    <div class="bento-media-wrap">
-                        <img src="{{ url_for('static', filename='img/landing/catalog-grid-3d.jpg') }}"
-                             alt="Grade modular de variações e SKUs alinhados a laser"
-                             class="bento-img parallax-img" loading="lazy">
-                        <div class="bento-media-overlay">
-                            <span class="mono-badge-overlay">03 // MATRIZ DE SKUS</span>
+                        <div class="sc-video-narrative">
+                            <h3 id="inline-reel-title">O pedido entra e reserva a peça no mesmo instante</h3>
+                            <p id="inline-reel-caption">Uma compra na Shopee ou no Mercado Livre é reconhecida na hora e bloqueia a unidade antes que outra loja venda o mesmo item.</p>
                         </div>
-                    </div>
-                    <div class="bento-content">
-                        <h3>Grades de Tamanhos, Cores e EAN Individual</h3>
-                        <p>Gerencie produtos simples ou grades completas com foto dedicada por variação, código EAN, custo de reposição, margem calculada e alerta de estoque crítico.</p>
-                    </div>
-                </article>
 
-                <!-- Card 4 (7 Colunas): Demonstração Interativa de RBAC por Cargo -->
-                <article class="bento-card bento-span-7 bento-rbac-card spotlight-card reveal-on-scroll">
-                    <div class="bento-rbac-header">
                         <div>
-                            <span class="mono-tag">04 // SEGURANÇA DE EQUIPE · TESTE AO VIVO</span>
-                            <h3>Permissões por Cargo (RBAC)</h3>
-                            <p>Alterne os cargos abaixo para ver o que cada membro da sua equipe enxerga dentro do Stoppa Core:</p>
-                        </div>
-
-                        <div class="rbac-role-switcher" role="tablist" aria-label="Selecionar cargo para testar permissões">
-                            <button type="button" class="rbac-role-btn is-active" data-rbac-role="owner">Proprietário</button>
-                            <button type="button" class="rbac-role-btn" data-rbac-role="manager">Gerente</button>
-                            <button type="button" class="rbac-role-btn" data-rbac-role="operator">Operador</button>
+                            <div class="sc-video-stat-row">
+                                <span id="inline-reel-metric-label">TEMPO DE RESPOSTA</span>
+                                <strong id="inline-reel-metric-value">&lt; 1 segundo</strong>
+                            </div>
+                            <button type="button" class="sc-btn-secondary sc-w-full" style="margin-top: 0.9rem;" data-open-video-modal>
+                                <span>Abrir Apresentação em Tela Ampla (45s)</span>
+                            </button>
                         </div>
                     </div>
-
-                    <div class="rbac-matrix-preview" id="rbac-matrix-preview">
-                        <div class="rbac-perm-item is-allowed" data-perm="stock">
-                            <span class="rbac-perm-status">LIBERADO</span>
-                            <strong>Conferência & Contagem de Estoque</strong>
-                            <small>Consulta de SKUs, EAN e saldo físico no galpão</small>
-                        </div>
-                        <div class="rbac-perm-item is-allowed" data-perm="finance">
-                            <span class="rbac-perm-status">LIBERADO</span>
-                            <strong>Custos, Patrimônio & Margem Líquida</strong>
-                            <small>Visibilidade de lucro projetado e preço de custo</small>
-                        </div>
-                        <div class="rbac-perm-item is-allowed" data-perm="orders">
-                            <span class="rbac-perm-status">LIBERADO</span>
-                            <strong>Simulador, Cancelamentos & Auditoria Geral</strong>
-                            <small>Estorno de estoque e histórico completo da loja</small>
-                        </div>
-                        <div class="rbac-perm-item is-allowed" data-perm="secrets">
-                            <span class="rbac-perm-status">LIBERADO</span>
-                            <strong>Credenciais de Canais & X-Webhook-Secret</strong>
-                            <small>Gestão de equipe e rotação de chaves de integração</small>
-                        </div>
-                    </div>
-                </article>
-            </div>
-        </section>
-
-        <!-- =================================================================
-             5. COMO FUNCIONA EM 3 ETAPAS (#como-funciona)
-             ================================================================= -->
-        <section class="landing-steps-section" id="como-funciona">
-            <div class="section-header reveal-on-scroll">
-                <span class="channels-label">Implantação Sem Atrito</span>
-                <h2 class="section-title">Da planilha ao estoque blindado em 3 passos</h2>
-                <p class="section-subtitle">Fluxo direto, sem projetos de implantação demorados e sem exigir código da sua equipe.</p>
-            </div>
-
-            <div class="steps-timeline-grid">
-                <div class="step-editorial-card spotlight-card reveal-on-scroll">
-                    <span class="step-giant-num" aria-hidden="true">01</span>
-                    <span class="mono-tag">PASSO 01 // CATÁLOGO</span>
-                    <h3>Estruture Produtos & Grades</h3>
-                    <p>Cadastre seus produtos simples ou variações de cor e tamanho com SKU único, EAN, custo de aquisição, preço de venda e estoque mínimo de segurança.</p>
-                </div>
-
-                <div class="step-editorial-card spotlight-card reveal-on-scroll">
-                    <span class="step-giant-num" aria-hidden="true">02</span>
-                    <span class="mono-tag">PASSO 02 // INTEGRAÇÃO</span>
-                    <h3>Conecte os 6 Marketplaces</h3>
-                    <p>Vincule os identificadores oficiais da Shopee, Mercado Livre, TikTok Shop, AliExpress, Amazon e Shein protegidos pelo seu <code>X-Webhook-Secret</code> exclusivo.</p>
-                </div>
-
-                <div class="step-editorial-card spotlight-card reveal-on-scroll">
-                    <span class="step-giant-num" aria-hidden="true">03</span>
-                    <span class="mono-tag">PASSO 03 // ESCALA</span>
-                    <h3>Opere no Piloto Automático</h3>
-                    <p>Cada pedido aprovado abate o estoque físico na hora, bloqueia duplicidades por idempotência e grava auditoria completa por SKU e operador.</p>
                 </div>
             </div>
         </section>
 
         <!-- =================================================================
-             6. COMPARATIVO OPERACIONAL (#comparativo)
+             4. SIMULADOR INTERATIVO AO VIVO + DESAFIO DA ÚLTIMA PEÇA (#simulador)
              ================================================================= -->
-        <section class="landing-contrast" id="comparativo">
-            <div class="section-header reveal-on-scroll">
-                <span class="channels-label">Comparativo Operacional</span>
-                <h2 class="section-title">O que acontece quando você tenta gerenciar na mão?</h2>
-                <p class="section-subtitle">Vender em múltiplos canais é o caminho mais rápido para escalar receita, mas controlar sem automação destrói sua reputação.</p>
-            </div>
-
-            <div class="contrast-grid">
-                <div class="contrast-card card-pain spotlight-card reveal-on-scroll">
-                    <div class="contrast-card-header">
-                        <div class="contrast-tag tag-pain">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                            O Caos das Planilhas
-                        </div>
-                        <span class="contrast-card-hint">Gestão Manual e Isolada</span>
-                    </div>
-
-                    <ul class="contrast-list">
-                        <li class="contrast-list-item">
-                            <span class="contrast-icon-box icon-pain">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                            </span>
-                            <div class="contrast-item-content">
-                                <strong>Vendas fantasmas e cancelamentos</strong>
-                                <p>Um produto esgota na Shein ou Shopee de madrugada, continua ativo no Mercado Livre e você sofre punição na reputação da conta.</p>
-                            </div>
-                        </li>
-                        <li class="contrast-list-item">
-                            <span class="contrast-icon-box icon-pain">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                            </span>
-                            <div class="contrast-item-content">
-                                <strong>Prejuízo invisível na margem</strong>
-                                <p>Sem acompanhar custo de reposição e margem por SKU, itens saem no prejuízo e corroem o caixa da loja silenciosamente.</p>
-                            </div>
-                        </li>
-                        <li class="contrast-list-item">
-                            <span class="contrast-icon-box icon-pain">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                            </span>
-                            <div class="contrast-item-content">
-                                <strong>Furos de estoque sem responsável</strong>
-                                <p>Mercadorias somem ou saldos são sobrescritos por engano sem nenhum histórico de quem alterou, quando ou por quê.</p>
-                            </div>
-                        </li>
-                    </ul>
+        <section class="sc-section" id="simulador">
+            <div class="sc-container">
+                <div class="sc-section-head reveal-block">
+                    <span class="sc-eyebrow">
+                        <span class="sc-eyebrow-dot"></span>
+                        Teste Você Mesmo · Sem Cadastro
+                    </span>
+                    <h2 class="sc-h2">Simule uma venda real agora e veja o painel agir</h2>
+                    <p class="sc-lead">Escolha uma das 6 lojas abaixo e clique em simular venda — ou abra a aba do Desafio da Última Peça para testar dois pedidos no mesmo milissegundo.</p>
                 </div>
 
-                <div class="contrast-card card-gain spotlight-card reveal-on-scroll">
-                    <div class="contrast-card-header">
-                        <div class="contrast-tag tag-gain">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                            Com o Stoppa Core
-                        </div>
-                        <span class="contrast-card-hint">Automação em Tempo Real</span>
+                <!-- Seleção de Canal em Ordem Alfabética -->
+                <div class="sc-sim-bar reveal-block">
+                    <div class="sc-sim-pills" role="radiogroup" aria-label="Canal de venda para simulação">
+                        <button type="button" class="sc-sim-pill is-active" data-sim-channel="aliexpress" data-sim-label="AliExpress" data-sim-prefix="ALI">
+                            {{ channel_icon('aliexpress', 15, 2.1) }}
+                            <span>AliExpress</span>
+                        </button>
+                        <button type="button" class="sc-sim-pill" data-sim-channel="amazon" data-sim-label="Amazon" data-sim-prefix="AMZ">
+                            {{ channel_icon('amazon', 15, 2.1) }}
+                            <span>Amazon</span>
+                        </button>
+                        <button type="button" class="sc-sim-pill" data-sim-channel="mercadolivre" data-sim-label="Mercado Livre" data-sim-prefix="MLB">
+                            {{ channel_icon('mercadolivre', 15, 2.0) }}
+                            <span>Mercado Livre</span>
+                        </button>
+                        <button type="button" class="sc-sim-pill" data-sim-channel="shein" data-sim-label="Shein" data-sim-prefix="SHN">
+                            {{ channel_icon('shein', 15, 2.1) }}
+                            <span>Shein</span>
+                        </button>
+                        <button type="button" class="sc-sim-pill" data-sim-channel="shopee" data-sim-label="Shopee" data-sim-prefix="SHP">
+                            {{ channel_icon('shopee', 15, 2.1) }}
+                            <span>Shopee</span>
+                        </button>
+                        <button type="button" class="sc-sim-pill" data-sim-channel="tiktok" data-sim-label="TikTok Shop" data-sim-prefix="TTS">
+                            {{ channel_icon('tiktok', 15, 2.1) }}
+                            <span>TikTok Shop</span>
+                        </button>
                     </div>
 
-                    <ul class="contrast-list">
-                        <li class="contrast-list-item">
-                            <span class="contrast-icon-box icon-gain">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                            </span>
-                            <div class="contrast-item-content">
-                                <strong>Sincronização física em milissegundos</strong>
-                                <p>O estoque de todas as variações fica blindado. Saiu uma peça em qualquer canal, o barramento registra e abate na hora.</p>
-                            </div>
-                        </li>
-                        <li class="contrast-list-item">
-                            <span class="contrast-icon-box icon-gain">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                            </span>
-                            <div class="contrast-item-content">
-                                <strong>Visibilidade clara de lucro e patrimônio</strong>
-                                <p>Acompanhe patrimônio imobilizado, lucro projetado e alertas automáticos quando a margem estiver negativa.</p>
-                            </div>
-                        </li>
-                        <li class="contrast-list-item">
-                            <span class="contrast-icon-box icon-gain">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                            </span>
-                            <div class="contrast-item-content">
-                                <strong>Auditoria cirúrgica e permissões por equipe</strong>
-                                <p>Rastreabilidade completa de cada unidade movimentada, isolando dados financeiros exclusivamente para gestores e proprietários.</p>
-                            </div>
-                        </li>
-                    </ul>
-                </div>
-            </div>
-        </section>
-
-        <!-- =================================================================
-             7. ECOSSISTEMA DOS 6 MARKETPLACES (#canais)
-             ================================================================= -->
-        <section class="landing-channels" id="canais">
-            <div class="section-header reveal-on-scroll">
-                <span class="channels-label">Integrações Oficiais Prontas para Operar</span>
-                <h2 class="section-title">Seis gigantes conectados em um único painel</h2>
-                <p class="section-subtitle">Endpoints dedicados de webhook e identificadores únicos por loja para manter catálogos e saldos físicos em sintonia.</p>
-            </div>
-
-            <div class="channels-grid">
-                <div class="channel-card spotlight-card reveal-on-scroll">
-                    <div class="channel-icon-box icon-shopee">
-                        {{ channel_icon('shopee', 22, 2.0) }}
-                    </div>
-                    <div class="channel-meta">
-                        <strong>Shopee</strong>
-                        <small>Open Platform API v2 · Shop ID</small>
-                    </div>
-                    <span class="channel-status-pill">Sincronizado</span>
-                </div>
-
-                <div class="channel-card spotlight-card reveal-on-scroll">
-                    <div class="channel-icon-box icon-meli">
-                        {{ channel_icon('mercadolivre', 22, 1.9) }}
-                    </div>
-                    <div class="channel-meta">
-                        <strong>Mercado Livre</strong>
-                        <small>Mercado Envios & API · User ID</small>
-                    </div>
-                    <span class="channel-status-pill">Sincronizado</span>
-                </div>
-
-                <div class="channel-card spotlight-card reveal-on-scroll">
-                    <div class="channel-icon-box icon-tiktok">
-                        {{ channel_icon('tiktok', 22, 2.0) }}
-                    </div>
-                    <div class="channel-meta">
-                        <strong>TikTok Shop</strong>
-                        <small>Partner Marketplace · Shop Cipher</small>
-                    </div>
-                    <span class="channel-status-pill">Sincronizado</span>
-                </div>
-
-                <div class="channel-card spotlight-card reveal-on-scroll">
-                    <div class="channel-icon-box icon-aliexpress">
-                        {{ channel_icon('aliexpress', 22, 2.0) }}
-                    </div>
-                    <div class="channel-meta">
-                        <strong>AliExpress</strong>
-                        <small>Seller Open Gateway · Seller ID</small>
-                    </div>
-                    <span class="channel-status-pill">Sincronizado</span>
-                </div>
-
-                <div class="channel-card spotlight-card reveal-on-scroll">
-                    <div class="channel-icon-box icon-amazon">
-                        {{ channel_icon('amazon', 22, 2.0) }}
-                    </div>
-                    <div class="channel-meta">
-                        <strong>Amazon</strong>
-                        <small>Selling Partner SP-API · Seller ID</small>
-                    </div>
-                    <span class="channel-status-pill">Sincronizado</span>
-                </div>
-
-                <div class="channel-card spotlight-card reveal-on-scroll">
-                    <div class="channel-icon-box icon-shein">
-                        {{ channel_icon('shein', 22, 2.0) }}
-                    </div>
-                    <div class="channel-meta">
-                        <strong>Shein</strong>
-                        <small>Shein Open Platform · Supplier ID</small>
-                    </div>
-                    <span class="channel-status-pill">Sincronizado</span>
-                </div>
-            </div>
-        </section>
-
-        <!-- =================================================================
-             8. CALCULADORA INTERATIVA DE PREJUÍZO EVITADO / ROI (#roi)
-             ================================================================= -->
-        <section class="landing-roi-section" id="roi">
-            <div class="roi-container spotlight-card reveal-on-scroll">
-                <div class="roi-controls-col">
-                    <span class="channels-label">Calculadora de Impacto Operacional</span>
-                    <h2 class="roi-heading">Quanto o estoque furado custa para sua operação?</h2>
-                    <p class="roi-desc">Ajuste os controles abaixo com o volume atual da sua loja para estimar perdas mensais com rupturas, cancelamentos e retrabalho manual de planilhas.</p>
-
-                    <div class="roi-slider-group">
-                        <div class="roi-slider-label">
-                            <label for="roi-orders">Volume mensal de pedidos</label>
-                            <strong id="roi-orders-val">600 pedidos/mês</strong>
-                        </div>
-                        <input type="range" id="roi-orders" min="50" max="5000" step="50" value="600" class="roi-range">
-                    </div>
-
-                    <div class="roi-slider-group">
-                        <div class="roi-slider-label">
-                            <label for="roi-ticket">Ticket médio por venda</label>
-                            <strong id="roi-ticket-val">R$ 145,00</strong>
-                        </div>
-                        <input type="range" id="roi-ticket" min="40" max="800" step="5" value="145" class="roi-range">
-                    </div>
-
-                    <div class="roi-slider-group">
-                        <div class="roi-slider-label">
-                            <label for="roi-channels">Marketplaces simultâneos</label>
-                            <strong id="roi-channels-val">4 canais ativos</strong>
-                        </div>
-                        <input type="range" id="roi-channels" min="2" max="6" step="1" value="4" class="roi-range">
-                    </div>
-                </div>
-
-                <div class="roi-results-col">
-                    <span class="mono-tag">PROJEÇÃO DE PROTEÇÃO STOPPA CORE</span>
-
-                    <div class="roi-main-number">
-                        <span class="roi-caption">Receita mensal protegida contra furos e cancelamentos</span>
-                        <strong id="roi-saved-money">R$ 4.176,00</strong>
-                        <small id="roi-yearly-money">Equivalente a R$ 50.112,00 protegidos por ano</small>
-                    </div>
-
-                    <div class="roi-secondary-grid">
-                        <div class="roi-mini-box">
-                            <span class="mono-label">TEMPO POUPADO</span>
-                            <strong id="roi-saved-hours">38h / mês</strong>
-                            <small>Sem atualizar planilhas na mão</small>
-                        </div>
-                        <div class="roi-mini-box">
-                            <span class="mono-label">RUPTURAS EVITADAS</span>
-                            <strong id="roi-saved-cancels">~29 vendas</strong>
-                            <small>Reputação preservada por mês</small>
-                        </div>
-                    </div>
-
-                    <a href="{{ url_for('auth.register') }}" class="btn-hero-primary w-100 magnetic-btn">
-                        <span>Blindar Esse Faturamento Agora</span>
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <line x1="5" y1="12" x2="19" y2="12"></line>
-                            <polyline points="12 5 19 12 12 19"></polyline>
+                    <button type="button" class="sc-btn-primary" id="btn-sim-sale">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
                         </svg>
-                    </a>
+                        <span>Simular Venda Agora</span>
+                    </button>
+                </div>
+
+                <!-- Janela Limpa do Painel -->
+                <div class="sc-sim-window reveal-block" id="sim-window">
+                    <div class="sc-sim-top">
+                        <div class="sc-sim-tabs" role="tablist" aria-label="Abas do simulador">
+                            <button type="button" class="sc-sim-tab is-active" role="tab" aria-selected="true" data-sim-tab="overview">
+                                Estoque & Receita
+                            </button>
+                            <button type="button" class="sc-sim-tab" role="tab" aria-selected="false" data-sim-tab="audit">
+                                Histórico de Auditoria
+                                <span class="sc-tab-badge" id="sim-orders-badge">18</span>
+                            </button>
+                            <button type="button" class="sc-sim-tab" role="tab" aria-selected="false" data-sim-tab="race">
+                                Desafio da Última Peça
+                            </button>
+                        </div>
+
+                        <div class="sc-sim-sync-state">
+                            <span class="sc-status-green-dot"></span>
+                            <span id="sim-status-label">Estoque Sincronizado</span>
+                        </div>
+                    </div>
+
+                    <div class="sc-sim-body">
+                        <!-- ABA 1: VISÃO GERAL LIMPA -->
+                        <div class="sc-sim-pane" data-sim-pane="overview">
+                            <div class="sc-kpi-row">
+                                <div class="sc-kpi-box" id="sim-kpi-stock">
+                                    <span class="sc-kpi-label">Saldo Físico Unificado</span>
+                                    <strong class="sc-kpi-value"><span id="sim-stock-val" data-countup="1420">1.420</span> un</strong>
+                                </div>
+                                <div class="sc-kpi-box" id="sim-kpi-rev">
+                                    <span class="sc-kpi-label">Faturamento Acumulado</span>
+                                    <strong class="sc-kpi-value is-green" id="sim-revenue-val">R$ 148.920,00</strong>
+                                </div>
+                                <div class="sc-kpi-box">
+                                    <span class="sc-kpi-label">Integridade Multicanal</span>
+                                    <strong class="sc-kpi-value is-green">Zero Divergência</strong>
+                                </div>
+                            </div>
+
+                            <div class="sc-feed-box">
+                                <div class="sc-feed-head">
+                                    <span>Últimas baixas automáticas realizadas</span>
+                                    <span>Atualização imediata</span>
+                                </div>
+                                <div class="sc-feed-list" id="sim-feed-list">
+                                    <div class="sc-feed-item">
+                                        <span class="sc-feed-ch">AliExpress</span>
+                                        <span class="sc-feed-desc">#ALI-8410 · Jaqueta Corta-Vento Preta (Tam. P)</span>
+                                        <strong class="sc-feed-delta">-1 un → 1.420 un</strong>
+                                        <span class="sc-feed-when">agora</span>
+                                    </div>
+                                    <div class="sc-feed-item">
+                                        <span class="sc-feed-ch">Mercado Livre</span>
+                                        <span class="sc-feed-desc">#MLB-7732 · Tênis Performance Carbon (Tam. 41)</span>
+                                        <strong class="sc-feed-delta">-2 un → 1.421 un</strong>
+                                        <span class="sc-feed-when">há 2 min</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ABA 2: AUDITORIA IMUTÁVEL -->
+                        <div class="sc-sim-pane" data-sim-pane="audit" hidden>
+                            <div class="sc-feed-box">
+                                <div class="sc-feed-head">
+                                    <span>Registro imutável de entradas, saídas e responsáveis</span>
+                                    <span>100% auditável</span>
+                                </div>
+                                <div class="sc-feed-list" id="sim-audit-list">
+                                    <div class="sc-feed-item">
+                                        <span class="sc-feed-ch">Saída (-1)</span>
+                                        <span class="sc-feed-desc">SKU JAQ-CORTA-P · Venda automática AliExpress</span>
+                                        <strong class="sc-feed-delta">1.421 → 1.420 un</strong>
+                                        <span class="sc-feed-when">Automação</span>
+                                    </div>
+                                    <div class="sc-feed-item">
+                                        <span class="sc-feed-ch">Ajuste (+5)</span>
+                                        <span class="sc-feed-desc">SKU CAM-TECH-M · Conferência de recebimento</span>
+                                        <strong class="sc-feed-delta">40 → 45 un</strong>
+                                        <span class="sc-feed-when">Gerente da Loja</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ABA 3: DESAFIO DA ÚLTIMA PEÇA (COM SUPORTE RIVE) -->
+                        <div class="sc-sim-pane" data-sim-pane="race" hidden>
+                            <div class="sc-race-stage"
+                                 id="race-stage"
+                                 data-rive-src="{{ url_for('static', filename='rive/race-lock.riv') }}"
+                                 data-rive-state-machine="StoppaStateMachine">
+                                <div class="sc-race-header">
+                                    <div>
+                                        <h3>Dois clientes compram a última unidade no mesmo segundo</h3>
+                                        <p>Dispare o teste abaixo e veja no palco 3D como o escudo de banco de dados rebate a venda excedente:</p>
+                                    </div>
+                                    <div class="sc-race-stock-badge" id="race-stock-badge">
+                                        <span>SALDO NO GALPÃO</span>
+                                        <strong id="race-stock-num">1 un</strong>
+                                    </div>
+                                </div>
+
+                                <!-- Palco WebGL 3D #2: Escudo Atômico da Última Peça -->
+                                <div class="sc-shield-3d-viewport" id="shield-3d-stage" title="Escudo 3D de proteção contra venda duplicada">
+                                    <canvas id="shield-3d-canvas"></canvas>
+                                    <div class="sc-shield-3d-labels" aria-hidden="true">
+                                        <span>Pedido #99401 (AliExpress)</span>
+                                        <span>Escudo 3D · Última Peça</span>
+                                        <span>Pedido #99402 (Shopee)</span>
+                                    </div>
+                                </div>
+
+                                <div class="sc-race-lanes">
+                                    <div class="sc-race-card" id="race-card-a">
+                                        <div class="sc-race-card-top">
+                                            <strong>AliExpress · Pedido #99401</strong>
+                                            <span class="sc-race-outcome" id="race-out-a">Aguardando disparo</span>
+                                        </div>
+                                        <small style="color: var(--sc-text-muted);">Recebido às 14:02:11.004 · Solicita 1 un</small>
+                                    </div>
+
+                                    <div class="sc-race-card" id="race-card-b">
+                                        <div class="sc-race-card-top">
+                                            <strong>Shopee · Pedido #99402</strong>
+                                            <span class="sc-race-outcome" id="race-out-b">Aguardando disparo</span>
+                                        </div>
+                                        <small style="color: var(--sc-text-muted);">Recebido às 14:02:11.004 · Solicita 1 un</small>
+                                    </div>
+                                </div>
+
+                                <div class="sc-race-actions">
+                                    <button type="button" class="sc-btn-primary" id="btn-race-run">
+                                        <span>Disparar 2 Compras Simultâneas</span>
+                                    </button>
+                                    <button type="button" class="sc-btn-secondary" id="btn-race-reset" hidden>
+                                        <span>Repor 1 Unidade e Testar Novamente</span>
+                                    </button>
+                                    <span class="sc-race-note" id="race-note">O primeiro pedido reserva a unidade; o segundo é bloqueado sem gerar furo.</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </section>
 
         <!-- =================================================================
-             9. CENÁRIOS REAIS ("PARA QUEM É") + SPEC SHEET DE ENGENHARIA (#arquitetura)
+             5. VITRINE VISUAL MODERNA & CONTROLE DE EQUIPE (#recursos)
              ================================================================= -->
-        <section class="landing-scenarios-specs" id="arquitetura">
-            <div class="section-header reveal-on-scroll">
-                <span class="channels-label">Perfis de Operação & Ficha Técnica</span>
-                <h2 class="section-title">Desenhado para cada estágio da sua escala</h2>
-                <p class="section-subtitle">Seja expandindo para o segundo marketplace ou coordenando dezenas de operadores no galpão.</p>
+        <section class="sc-section sc-section-alt" id="recursos">
+            <div class="sc-container">
+                <div class="sc-section-head reveal-block">
+                    <span class="sc-eyebrow">
+                        <span class="sc-eyebrow-dot"></span>
+                        Arquitetura para Operações Reais
+                    </span>
+                    <h2 class="sc-h2">Tudo o que sua loja precisa, sem telas confusas</h2>
+                    <p class="sc-lead">Projetado para ser rápido no galpão, claro no financeiro e seguro para quem delega tarefas à equipe.</p>
+                </div>
+
+                <div class="sc-showcase-grid">
+                    <!-- Card 1 -->
+                    <article class="sc-feature-card sc-span-7 reveal-item">
+                        <div class="sc-feature-media">
+                            <div class="sc-parallax-inner">
+                                <img src="{{ url_for('static', filename='img/landing/hub-rings-clean.jpg') }}"
+                                     alt="Anéis concêntricos simbolizando as 6 lojas conectadas ao núcleo central"
+                                     loading="lazy">
+                            </div>
+                        </div>
+                        <div class="sc-feature-body">
+                            <span class="sc-eyebrow" style="margin-bottom: 0;">01 · Sincronização Central</span>
+                            <h3>Um único estoque girando nas 6 plataformas</h3>
+                            <p>Anuncie sua capacidade total em todos os canais sem medo. A cada venda aprovada, o saldo é descontado com trava de segurança e sem duplicidade.</p>
+                        </div>
+                    </article>
+
+                    <!-- Card 2 -->
+                    <article class="sc-feature-card sc-span-5 reveal-item">
+                        <div class="sc-feature-media">
+                            <div class="sc-parallax-inner">
+                                <img src="{{ url_for('static', filename='img/landing/dispatch-clean.jpg') }}"
+                                     alt="Embalagem minimalista sob feixe luminoso laranja de conferência"
+                                     loading="lazy">
+                            </div>
+                        </div>
+                        <div class="sc-feature-body">
+                            <span class="sc-eyebrow" style="margin-bottom: 0;">02 · Expedição Inteligente</span>
+                            <h3>Estorno automático em cancelamentos</h3>
+                            <p>Se uma compra for cancelada, a mercadoria retorna sozinha para o estoque disponível e volta a ficar pronta para venda.</p>
+                        </div>
+                    </article>
+
+                    <!-- Card 3 -->
+                    <article class="sc-feature-card sc-span-5 reveal-item">
+                        <div class="sc-feature-media">
+                            <div class="sc-parallax-inner">
+                                <img src="{{ url_for('static', filename='img/landing/catalog-grid-3d.jpg') }}"
+                                     alt="Grade organizada de variações de produtos"
+                                     loading="lazy">
+                            </div>
+                        </div>
+                        <div class="sc-feature-body">
+                            <span class="sc-eyebrow" style="margin-bottom: 0;">03 · Catálogo & Grades</span>
+                            <h3>Cores, tamanhos, EAN e margem real</h3>
+                            <p>Controle itens simples ou grades completas com foto por variação, código de barras individual, custo de compra e alerta de reposição.</p>
+                        </div>
+                    </article>
+
+                    <!-- Card 4 -->
+                    <article class="sc-feature-card sc-span-7 reveal-item">
+                        <div class="sc-feature-media">
+                            <div class="sc-parallax-inner">
+                                <img src="{{ url_for('static', filename='img/landing/operation-studio.jpg') }}"
+                                     alt="Ambiente moderno e organizado de conferência logística"
+                                     loading="lazy">
+                            </div>
+                        </div>
+                        <div class="sc-feature-body">
+                            <span class="sc-eyebrow" style="margin-bottom: 0;">04 · Proteção no Galpão</span>
+                            <h3>Ajustes rápidos sem sobrescrever vendas</h3>
+                            <p>Mesmo que um pedido caia enquanto sua equipe confere prateleiras, o sistema valida o saldo atual antes de salvar qualquer contagem.</p>
+                        </div>
+                    </article>
+
+                    <!-- Card 5: Controle de Equipe Interativo (12 Colunas) -->
+                    <article class="sc-feature-card sc-span-12 sc-rbac-card reveal-block">
+                        <div class="sc-rbac-copy">
+                            <span class="sc-eyebrow">05 · Sigilo & Controle de Equipe</span>
+                            <h3>Delegue a operação sem expor seus custos e seu lucro</h3>
+                            <p>Escolha abaixo um perfil de acesso para ver na prática o que cada membro da sua equipe enxerga dentro do Stoppa Core:</p>
+
+                            <div class="sc-role-tabs" role="tablist" aria-label="Perfis de acesso da equipe">
+                                <button type="button" class="sc-role-btn is-active" data-role-btn="owner">Proprietário</button>
+                                <button type="button" class="sc-role-btn" data-role-btn="manager">Gerente</button>
+                                <button type="button" class="sc-role-btn" data-role-btn="operator">Operador</button>
+                            </div>
+                        </div>
+
+                        <div class="sc-perm-grid"
+                             id="rbac-grid"
+                             data-rive-src="{{ url_for('static', filename='rive/rbac-vault.riv') }}"
+                             data-rive-state-machine="StoppaStateMachine">
+                            <div class="sc-perm-box" data-perm-key="stock">
+                                <span class="sc-perm-badge">LIBERADO</span>
+                                <strong>Contagem e Produtos</strong>
+                                <small>Consulta de catálogo, códigos EAN e saldo físico</small>
+                            </div>
+                            <div class="sc-perm-box" data-perm-key="finance">
+                                <span class="sc-perm-badge">LIBERADO</span>
+                                <strong>Custos e Margem de Lucro</strong>
+                                <small>Preço pago ao fornecedor, patrimônio e lucro</small>
+                            </div>
+                            <div class="sc-perm-box" data-perm-key="orders">
+                                <span class="sc-perm-badge">LIBERADO</span>
+                                <strong>Cancelamentos e Auditoria</strong>
+                                <small>Estorno de pedidos e histórico completo da loja</small>
+                            </div>
+                            <div class="sc-perm-box" data-perm-key="secrets">
+                                <span class="sc-perm-badge">LIBERADO</span>
+                                <strong>Chaves e Equipe</strong>
+                                <small>Credenciais de integração e gestão de usuários</small>
+                            </div>
+                        </div>
+                    </article>
+                </div>
             </div>
+        </section>
 
-            <!-- 3 Cards de Cenários Reais -->
-            <div class="pillars-grid mb-editorial">
-                <div class="pillar-card spotlight-card reveal-on-scroll">
-                    <div class="pillar-icon-wrapper icon-amber">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                            <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline>
-                            <polyline points="16 7 22 7 22 13"></polyline>
-                        </svg>
-                    </div>
-                    <span class="mono-tag">PERFIL 01 // EXPANSÃO</span>
-                    <h3>Lojista Escalando de 1 para 6 Canais</h3>
-                    <p>Publique o mesmo estoque físico na Shopee, Mercado Livre, Amazon, Shein, TikTok Shop e AliExpress sem precisar dividir ou travar unidades manualmente em cada plataforma.</p>
+        <!-- =================================================================
+             6. COMO FUNCIONA EM 3 ETAPAS + COMPARATIVO DIRETO (#como-funciona)
+             ================================================================= -->
+        <section class="sc-section" id="como-funciona">
+            <div class="sc-container">
+                <div class="sc-section-head reveal-block">
+                    <span class="sc-eyebrow">
+                        <span class="sc-eyebrow-dot"></span>
+                        Implantação Rápida
+                    </span>
+                    <h2 class="sc-h2">Saia das planilhas em 3 etapas simples</h2>
+                    <p class="sc-lead">Sem projetos demorados e sem precisar de programador para colocar sua operação para rodar.</p>
                 </div>
 
-                <div class="pillar-card spotlight-card reveal-on-scroll">
-                    <div class="pillar-icon-wrapper icon-blue">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                            <rect width="7" height="7" x="3" y="3" rx="1"></rect>
-                            <rect width="7" height="7" x="14" y="3" rx="1"></rect>
-                            <rect width="7" height="7" x="14" y="14" rx="1"></rect>
-                            <rect width="7" height="7" x="3" y="14" rx="1"></rect>
-                        </svg>
+                <!-- Palco WebGL 3D #3: Galpão Modular 3x3 Sincronizado ao Scroll -->
+                <div class="sc-steps-3d-card reveal-block">
+                    <div class="sc-stage-top">
+                        <span class="sc-stage-tag">Matriz Modular 3D · Reativa à Rolagem</span>
+                        <span class="sc-stage-status">
+                            <span class="sc-status-green-dot"></span>
+                            <span id="steps-3d-phase-label">Etapa 01 · Organizando Catálogo</span>
+                        </span>
                     </div>
-                    <span class="mono-tag">PERFIL 02 // MODA & VARIANTES</span>
-                    <h3>Operações com Grades Complexas</h3>
-                    <p>Ideal para moda, calçados, acessórios e autopeças: controle dezenas de tamanhos e cores por anúncio com EAN próprio, foto individual e troca rápida de SKUs.</p>
+                    <div class="sc-steps-3d-viewport" id="steps-3d-stage" title="Role a página ou clique nas etapas abaixo para transformar o galpão 3D">
+                        <canvas id="steps-3d-canvas"></canvas>
+                    </div>
                 </div>
 
-                <div class="pillar-card spotlight-card reveal-on-scroll">
-                    <div class="pillar-icon-wrapper icon-emerald">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
-                            <circle cx="9" cy="7" r="4"></circle>
-                            <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
-                            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-                        </svg>
-                    </div>
-                    <span class="mono-tag">PERFIL 03 // EQUIPE & GALPÃO</span>
-                    <h3>Gestão com Equipe Operacional</h3>
-                    <p>Delegue entradas, contagens e separação para operadores com acesso restrito, preservando custos, margens e chaves de API visíveis apenas para a diretoria.</p>
+                <div class="sc-steps-track" aria-hidden="true">
+                    <div class="sc-steps-fill" id="steps-progress-fill"></div>
                 </div>
-            </div>
 
-            <!-- Spec Sheet Estilo Telemetria Motorsport -->
-            <div class="telemetry-spec-sheet reveal-on-scroll">
-                <div class="spec-sheet-header">
-                    <span class="mono-tag">SPEC SHEET // ARQUITETURA STOPPA CORE</span>
-                    <span class="spec-status">VERIFICADO EM PRODUÇÃO</span>
+                <div class="sc-steps-grid">
+                    <div class="sc-step-card is-active-step reveal-item" data-step-progress="0.18" data-step-label="Etapa 01 · Organizando Catálogo">
+                        <span class="sc-step-num">01</span>
+                        <h3>Cadastre seus Produtos</h3>
+                        <p>Adicione produtos simples ou variações de cor e tamanho com SKU único, código EAN, preço de custo, valor de venda e estoque mínimo.</p>
+                    </div>
+
+                    <div class="sc-step-card reveal-item" data-step-progress="0.58" data-step-label="Etapa 02 · Conectando as 6 Lojas">
+                        <span class="sc-step-num">02</span>
+                        <h3>Conecte suas 6 Lojas</h3>
+                        <p>Vincule AliExpress, Amazon, Mercado Livre, Shein, Shopee e TikTok Shop em uma tela limpa protegida por chave exclusiva da sua conta.</p>
+                    </div>
+
+                    <div class="sc-step-card reveal-item" data-step-progress="0.98" data-step-label="Etapa 03 · Automação em Tempo Real">
+                        <span class="sc-step-num">03</span>
+                        <h3>Venda com Estoque Protegido</h3>
+                        <p>Cada pedido desconta o saldo automaticamente, bloqueia vendas duplicadas da última unidade e grava tudo na auditoria.</p>
+                    </div>
                 </div>
-                <div class="spec-sheet-grid">
-                    <div class="spec-cell">
-                        <span class="mono-label">CONCORRÊNCIA DE BANCO</span>
-                        <strong>SQLite WAL + BEGIN IMMEDIATE</strong>
-                        <small>Leituras paralelas e escrita serializada sem race condition</small>
+
+                <!-- Comparativo Direto -->
+                <div class="sc-compare-grid" style="margin-top: 3rem;">
+                    <div class="sc-compare-card reveal-item">
+                        <span class="sc-eyebrow" style="color: var(--sc-danger); margin-bottom: 0;">Sem o Stoppa Core</span>
+                        <h3 style="font-family: var(--font-display); font-size: 1.35rem; margin: 0;">Operação vulnerável no manual</h3>
+                        <ul class="sc-list">
+                            <li>
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#EF4444" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                                <span><strong>Risco diário de furo:</strong> vendas noturnas e finais de semana geram cancelamentos e perda de reputação.</span>
+                            </li>
+                            <li>
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#EF4444" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                                <span><strong>Horas perdidas toda semana:</strong> pausando e editando anúncios manualmente canal por canal.</span>
+                            </li>
+                            <li>
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#EF4444" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                                <span><strong>Falta de sigilo e rastro:</strong> todo mundo vê preços de custo ou altera saldos sem histórico.</span>
+                            </li>
+                        </ul>
                     </div>
-                    <div class="spec-cell">
-                        <span class="mono-label">AUTENTICAÇÃO WEBHOOK</span>
-                        <strong>Header X-Webhook-Secret</strong>
-                        <small>Validação em tempo constante + rotação instantânea</small>
-                    </div>
-                    <div class="spec-cell">
-                        <span class="mono-label">PROTEÇÃO ANTI-DUPLICIDADE</span>
-                        <strong>Idempotência Nativa</strong>
-                        <small>Reenvios do mesmo pedido nunca descontam estoque duas vezes</small>
-                    </div>
-                    <div class="spec-cell">
-                        <span class="mono-label">BLINDAGEM DE SESSÃO</span>
-                        <strong>CSRF Global + Rate Limit</strong>
-                        <small>Proteção em todos os formulários POST e bloqueio HTTP 429</small>
-                    </div>
-                    <div class="spec-cell">
-                        <span class="mono-label">ISOLAMENTO MULTI-TENANT</span>
-                        <strong>Particionamento por store_id</strong>
-                        <small>Catálogo, equipe, pedidos e IDs de marketplace 100% isolados</small>
-                    </div>
-                    <div class="spec-cell">
-                        <span class="mono-label">INTEGRIDADE DE AUDITORIA</span>
-                        <strong>Histórico Protegido</strong>
-                        <small>Bloqueio automático contra exclusão de SKUs já movimentados</small>
+
+                    <div class="sc-compare-card is-positive reveal-item">
+                        <span class="sc-eyebrow" style="color: var(--sc-ok); margin-bottom: 0;">Com o Stoppa Core</span>
+                        <h3 style="font-family: var(--font-display); font-size: 1.35rem; margin: 0;">Operação blindada e escalável</h3>
+                        <ul class="sc-list">
+                            <li>
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                <span><strong>Baixa imediata 24h por dia:</strong> estoque protegido inclusive na madrugada e em datas promocionais.</span>
+                            </li>
+                            <li>
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                <span><strong>Mais giro com o mesmo estoque:</strong> exponha 100% das unidades nos 6 canais simultaneamente.</span>
+                            </li>
+                            <li>
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                <span><strong>Governança profissional:</strong> custos protegidos de operadores e auditoria completa por usuário.</span>
+                            </li>
+                        </ul>
                     </div>
                 </div>
             </div>
         </section>
 
         <!-- =================================================================
-             10. PERGUNTAS FREQUENTES (FAQ 100% PT-BR) (#faq)
+             7. AS 6 LOJAS EM ORDEM ALFABÉTICA (#canais)
              ================================================================= -->
-        <section class="landing-faq" id="faq">
-            <div class="section-header reveal-on-scroll">
-                <span class="channels-label">Dúvidas Frequentes</span>
-                <h2 class="section-title">Perguntas Frequentes</h2>
-                <p class="section-subtitle">Tudo o que você precisa saber sobre segurança, operação em equipe e sincronização dos seus canais.</p>
-            </div>
+        <section class="sc-section sc-section-alt" id="canais">
+            <div class="sc-container">
+                <div class="sc-section-head reveal-block">
+                    <span class="sc-eyebrow">
+                        <span class="sc-eyebrow-dot"></span>
+                        Ecossistema Completo
+                    </span>
+                    <h2 class="sc-h2">Seis canais conectados ao mesmo estoque físico</h2>
+                    <p class="sc-lead">Mantenha seus anúncios alinhados nas plataformas que concentram o maior volume de compradores do país.</p>
+                </div>
 
-            <div class="faq-container reveal-on-scroll">
-                <details class="faq-item" open>
-                    <summary class="faq-question">
-                        <span>Preciso de conhecimento técnico para conectar os 6 marketplaces?</span>
-                        <span class="faq-chevron">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
-                        </span>
-                    </summary>
-                    <div class="faq-answer">
-                        <p>Não. A vinculação é feita pelos identificadores oficiais de cada conta (Shop ID da Shopee, User ID do Mercado Livre, Shop Cipher do TikTok Shop, Seller ID do AliExpress, Merchant Token da Amazon e Supplier ID da Shein) diretamente na tela de configurações da loja, junto ao seu segredo <code>X-Webhook-Secret</code> gerado automaticamente.</p>
+                <div class="sc-channels-grid">
+                    <div class="sc-channel-card reveal-item">
+                        <div class="sc-channel-icon">{{ channel_icon('aliexpress', 22, 2.0) }}</div>
+                        <div class="sc-channel-info">
+                            <strong>AliExpress</strong>
+                            <small>Pedidos e estoque sincronizados</small>
+                        </div>
+                        <span class="sc-channel-ok">Ativo</span>
                     </div>
-                </details>
 
-                <details class="faq-item">
-                    <summary class="faq-question">
-                        <span>Como o sistema evita furo de estoque em vendas simultâneas?</span>
-                        <span class="faq-chevron">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
-                        </span>
-                    </summary>
-                    <div class="faq-answer">
-                        <p>O Stoppa Core processa baixas dentro de transações atômicas (<code>BEGIN IMMEDIATE</code> em modo WAL) e verifica o saldo físico real no exato momento da gravação. Além disso, formulários abertos há mais tempo contam com trava contra sobrescrita concorrente para nunca desfazer uma baixa recebida via webhook.</p>
+                    <div class="sc-channel-card reveal-item">
+                        <div class="sc-channel-icon">{{ channel_icon('amazon', 22, 2.0) }}</div>
+                        <div class="sc-channel-info">
+                            <strong>Amazon</strong>
+                            <small>Pedidos e estoque sincronizados</small>
+                        </div>
+                        <span class="sc-channel-ok">Ativo</span>
                     </div>
-                </details>
 
-                <details class="faq-item">
-                    <summary class="faq-question">
-                        <span>Minha equipe terá acesso a dados financeiros, custos ou lucros?</span>
-                        <span class="faq-chevron">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
-                        </span>
-                    </summary>
-                    <div class="faq-answer">
-                        <p>Apenas se você autorizar. O sistema aplica controle de acesso baseado em cargos (RBAC) tanto na interface quanto no servidor: operadores conferem catálogo e movimentam estoque físico, enquanto custos de aquisição, margens, patrimônio e segredos de webhook ficam restritos a gerentes e proprietários.</p>
+                    <div class="sc-channel-card reveal-item">
+                        <div class="sc-channel-icon">{{ channel_icon('mercadolivre', 22, 1.9) }}</div>
+                        <div class="sc-channel-info">
+                            <strong>Mercado Livre</strong>
+                            <small>Pedidos e estoque sincronizados</small>
+                        </div>
+                        <span class="sc-channel-ok">Ativo</span>
                     </div>
-                </details>
 
-                <details class="faq-item">
-                    <summary class="faq-question">
-                        <span>O sistema suporta produtos com grades de tamanhos e cores?</span>
-                        <span class="faq-chevron">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
-                        </span>
-                    </summary>
-                    <div class="faq-answer">
-                        <p>Sim. Cada variação funciona de forma independente com SKU exclusivo por loja, código de barras EAN, fotografia dedicada, preço de custo, preço de venda e estoque mínimo de alerta individual.</p>
+                    <div class="sc-channel-card reveal-item">
+                        <div class="sc-channel-icon">{{ channel_icon('shein', 22, 2.0) }}</div>
+                        <div class="sc-channel-info">
+                            <strong>Shein</strong>
+                            <small>Pedidos e estoque sincronizados</small>
+                        </div>
+                        <span class="sc-channel-ok">Ativo</span>
                     </div>
-                </details>
 
-                <details class="faq-item">
-                    <summary class="faq-question">
-                        <span>É necessário cadastrar cartão de crédito para começar?</span>
-                        <span class="faq-chevron">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
-                        </span>
-                    </summary>
-                    <div class="faq-answer">
-                        <p>Não solicitamos dados de pagamento no cadastro. Crie sua conta gratuitamente, estruture seus primeiros produtos e comece a operar imediatamente sem compromisso financeiro.</p>
+                    <div class="sc-channel-card reveal-item">
+                        <div class="sc-channel-icon">{{ channel_icon('shopee', 22, 2.0) }}</div>
+                        <div class="sc-channel-info">
+                            <strong>Shopee</strong>
+                            <small>Pedidos e estoque sincronizados</small>
+                        </div>
+                        <span class="sc-channel-ok">Ativo</span>
                     </div>
-                </details>
+
+                    <div class="sc-channel-card reveal-item">
+                        <div class="sc-channel-icon">{{ channel_icon('tiktok', 22, 2.0) }}</div>
+                        <div class="sc-channel-info">
+                            <strong>TikTok Shop</strong>
+                            <small>Pedidos e estoque sincronizados</small>
+                        </div>
+                        <span class="sc-channel-ok">Ativo</span>
+                    </div>
+                </div>
             </div>
         </section>
 
         <!-- =================================================================
-             11. CHAMADA DE AÇÃO FINAL (BOTTOM CTA)
+             8. CALCULADORA DE ECONOMIA & PREJUÍZO EVITADO (#economia)
              ================================================================= -->
-        <section class="landing-cta-bottom" id="cta-final">
-            <div class="cta-inner reveal-on-scroll">
-                <div class="cta-badge">
-                    <span class="badge-pulse"></span>
-                    <span>Comece Hoje Mesmo</span>
+        <section class="sc-section" id="economia">
+            <div class="sc-container">
+                <div class="sc-calc-box reveal-block">
+                    <div>
+                        <span class="sc-eyebrow">
+                            <span class="sc-eyebrow-dot"></span>
+                            Calculadora de Impacto Financeiro
+                        </span>
+                        <h2 class="sc-h2" style="font-size: clamp(1.65rem, 3vw, 2.35rem);">Descubra quanto sua loja deixa na mesa todos os meses</h2>
+                        <p class="sc-lead">Ajuste os controles abaixo com a realidade atual da sua operação:</p>
+
+                        <div class="sc-slider-block">
+                            <div class="sc-slider-head">
+                                <label for="calc-orders">Volume mensal de pedidos</label>
+                                <strong id="calc-orders-label">600 pedidos/mês</strong>
+                            </div>
+                            <input type="range" id="calc-orders" class="sc-range" min="50" max="5000" step="50" value="600">
+                        </div>
+
+                        <div class="sc-slider-block">
+                            <div class="sc-slider-head">
+                                <label for="calc-ticket">Valor médio por pedido</label>
+                                <strong id="calc-ticket-label">R$ 145,00</strong>
+                            </div>
+                            <input type="range" id="calc-ticket" class="sc-range" min="40" max="800" step="5" value="145">
+                        </div>
+
+                        <div class="sc-slider-block">
+                            <div class="sc-slider-head">
+                                <label for="calc-channels">Canais de venda ativos</label>
+                                <strong id="calc-channels-label">4 canais ativos</strong>
+                            </div>
+                            <input type="range" id="calc-channels" class="sc-range" min="2" max="6" step="1" value="4">
+                        </div>
+                    </div>
+
+                    <div class="sc-calc-result">
+                        <span class="sc-eyebrow" style="margin-bottom: 0;">Faturamento Protegido Estimado</span>
+
+                        <div class="sc-calc-big">
+                            <span>Vendas preservadas contra furos e cancelamentos</span>
+                            <strong id="calc-monthly-val">R$ 4.176,00 / mês</strong>
+                            <small id="calc-yearly-val">Equivalente a R$ 50.112,00 protegidos em 12 meses</small>
+                        </div>
+
+                        <div class="sc-calc-subgrid">
+                            <div class="sc-calc-mini">
+                                <span>TEMPO POUPADO</span>
+                                <strong id="calc-hours-val">38h / mês</strong>
+                            </div>
+                            <div class="sc-calc-mini">
+                                <span>CANCELAMENTOS EVITADOS</span>
+                                <strong id="calc-cancels-val">~29 pedidos</strong>
+                            </div>
+                        </div>
+
+                        <a href="{{ url_for('auth.register') }}" class="sc-btn-primary sc-w-full magnetic-cta">
+                            <span>Proteger Esse Faturamento Grátis</span>
+                        </a>
+                    </div>
                 </div>
-                <h2>Pronto para assumir o controle total da sua operação?</h2>
-                <p>Elimine cancelamentos por estoque furado e centralize Shopee, Mercado Livre, TikTok Shop, AliExpress, Amazon e Shein em uma plataforma veloz, responsiva e 100% blindada.</p>
-                <div class="cta-bottom-actions">
-                    <a href="{{ url_for('auth.register') }}" class="btn-hero-primary magnetic-btn">
-                        <span>Criar Minha Conta Grátis</span>
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <line x1="5" y1="12" x2="19" y2="12"></line>
-                            <polyline points="12 5 19 12 12 19"></polyline>
-                        </svg>
-                    </a>
-                    <a href="{{ url_for('auth.login') }}" class="btn-link-login">Já possui conta? Entrar no Hub &rarr;</a>
+            </div>
+        </section>
+
+        <!-- =================================================================
+             9. PLANOS TRANSPARENTES (#planos)
+             ================================================================= -->
+        <section class="sc-section sc-section-alt" id="planos">
+            <div class="sc-container">
+                <div class="sc-section-head reveal-block">
+                    <span class="sc-eyebrow">
+                        <span class="sc-eyebrow-dot"></span>
+                        Comece Sem Risco
+                    </span>
+                    <h2 class="sc-h2">Acesso transparente para crescer no seu ritmo</h2>
+                    <p class="sc-lead">Cadastre sua loja agora sem precisar informar cartão de crédito.</p>
+                </div>
+
+                <div class="sc-plans-grid">
+                    <div class="sc-plan-card is-featured reveal-item">
+                        <span class="sc-eyebrow" style="margin-bottom: 0;">Plano Essencial · Liberado Imediatamente</span>
+                        <div class="sc-plan-price">
+                            <strong>R$ 0</strong>
+                            <span>/ crie sua conta grátis hoje</span>
+                        </div>
+                        <p class="sc-lead" style="font-size: 0.94rem;">Todos os recursos essenciais para centralizar produtos, equipe e vendas nos 6 canais.</p>
+
+                        <ul class="sc-list">
+                            <li>
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                <span>Integração com <strong>AliExpress, Amazon, Mercado Livre, Shein, Shopee e TikTok Shop</strong></span>
+                            </li>
+                            <li>
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                <span>Catálogo completo com grades de cor/tamanho, EAN, fotos e alerta de estoque mínimo</span>
+                            </li>
+                            <li>
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                <span>Baixa automática em tempo real, fila contra venda duplicada e estorno em cancelamentos</span>
+                            </li>
+                            <li>
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                <span>Perfis separados (Proprietário, Gerente e Operador) e histórico completo de auditoria</span>
+                            </li>
+                        </ul>
+
+                        <a href="{{ url_for('auth.register') }}" class="sc-btn-primary sc-w-full magnetic-cta" style="margin-top: auto;">
+                            <span>Criar Minha Conta Grátis</span>
+                        </a>
+                    </div>
+
+                    <div class="sc-plan-card reveal-item">
+                        <span class="sc-eyebrow" style="margin-bottom: 0; color: var(--sc-text-muted);">Operação Corporativa · Alto Giro</span>
+                        <div class="sc-plan-price">
+                            <strong>Sob Medida</strong>
+                            <span>/ grandes volumes e múltiplos galpões</span>
+                        </div>
+                        <p class="sc-lead" style="font-size: 0.94rem;">Para redes e grandes marcas com alto pico de pedidos simultâneos e requisitos dedicados.</p>
+
+                        <ul class="sc-list">
+                            <li>
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#F97316" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                <span>Todos os recursos do Plano Essencial com capacidade estendida para grandes campanhas</span>
+                            </li>
+                            <li>
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#F97316" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                <span>Acompanhamento próximo na estruturação de catálogo e governança avançada de equipe</span>
+                            </li>
+                            <li>
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#F97316" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                <span>Retenção ampliada de registros operacionais e suporte prioritário</span>
+                            </li>
+                        </ul>
+
+                        <a href="{{ url_for('auth.register') }}" class="sc-btn-secondary sc-w-full" style="margin-top: auto;">
+                            <span>Começar pelo Plano Grátis</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================================================================
+             10. PERGUNTAS FREQUENTES (#duvidas)
+             ================================================================= -->
+        <section class="sc-section" id="duvidas">
+            <div class="sc-container">
+                <div class="sc-section-head reveal-block">
+                    <span class="sc-eyebrow">
+                        <span class="sc-eyebrow-dot"></span>
+                        Tire Suas Dúvidas
+                    </span>
+                    <h2 class="sc-h2">Perguntas frequentes antes de começar</h2>
+                </div>
+
+                <div class="sc-faq-list reveal-block">
+                    <details class="sc-faq-item" open>
+                        <summary class="sc-faq-q">
+                            <span>É difícil conectar minhas contas dos 6 marketplaces?</span>
+                            <svg class="sc-faq-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+                        </summary>
+                        <div class="sc-faq-a">
+                            <p>Não. Dentro do painel, basta informar o identificador da sua loja em cada canal (AliExpress, Amazon, Mercado Livre, Shein, Shopee e TikTok Shop). A chave de segurança da integração é gerada automaticamente com um clique.</p>
+                        </div>
+                    </details>
+
+                    <details class="sc-faq-item">
+                        <summary class="sc-faq-q">
+                            <span>O que acontece se dois clientes comprarem a última peça juntos?</span>
+                            <svg class="sc-faq-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+                        </summary>
+                        <div class="sc-faq-a">
+                            <p>O Stoppa Core processa cada pedido em uma fila de bloqueio imediato no banco de dados. O primeiro pedido reserva a unidade e zera o saldo; o segundo é bloqueado na hora, impedindo que seu estoque fique negativo.</p>
+                        </div>
+                    </details>
+
+                    <details class="sc-faq-item">
+                        <summary class="sc-faq-q">
+                            <span>Posso liberar acesso para funcionários sem mostrar meu lucro?</span>
+                            <svg class="sc-faq-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+                        </summary>
+                        <div class="sc-faq-a">
+                            <p>Sim. Basta cadastrar o funcionário com o cargo de Operador. Ele poderá conferir produtos e contagens físicas, mas preços de custo, margens de lucro, faturamento e chaves da loja ficam totalmente ocultos.</p>
+                        </div>
+                    </details>
+
+                    <details class="sc-faq-item">
+                        <summary class="sc-faq-q">
+                            <span>Funciona no celular, tablet e computador do galpão?</span>
+                            <svg class="sc-faq-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+                        </summary>
+                        <div class="sc-faq-a">
+                            <p>Sim. Toda a plataforma se adapta a telas compactas de celular para conferência no corredor do estoque, tablets na expedição e monitores amplos no escritório, com modo claro e escuro.</p>
+                        </div>
+                    </details>
+
+                    <details class="sc-faq-item">
+                        <summary class="sc-faq-q">
+                            <span>Preciso cadastrar cartão de crédito para testar?</span>
+                            <svg class="sc-faq-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+                        </summary>
+                        <div class="sc-faq-a">
+                            <p>Não pedimos cartão nem dados bancários. Você cria sua conta gratuitamente em menos de 1 minuto e já acessa seu painel isolado.</p>
+                        </div>
+                    </details>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================================================================
+             11. CHAMADA FINAL DE CONVERSÃO
+             ================================================================= -->
+        <section class="sc-section" style="padding-top: 1rem;">
+            <div class="sc-container">
+                <div class="sc-cta-box reveal-block">
+                    <span class="sc-eyebrow" style="margin-bottom: 0;">
+                        <span class="sc-eyebrow-dot"></span>
+                        Proteja Sua Operação Hoje
+                    </span>
+                    <h2>Não espere o próximo cancelamento para organizar seu estoque.</h2>
+                    <p>Centralize AliExpress, Amazon, Mercado Livre, Shein, Shopee e TikTok Shop em um único painel rápido, limpo e 100% sob o seu controle.</p>
+
+                    <div class="sc-cta-actions">
+                        <a href="{{ url_for('auth.register') }}" class="sc-btn-primary magnetic-cta">
+                            <span>Criar Minha Conta Grátis Agora</span>
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <line x1="5" y1="12" x2="19" y2="12"></line>
+                                <polyline points="12 5 19 12 12 19"></polyline>
+                            </svg>
+                        </a>
+                        <a href="{{ url_for('auth.login') }}" class="sc-btn-secondary">Já tenho conta · Entrar</a>
+                    </div>
                 </div>
             </div>
         </section>
     </main>
 
-    <!-- =================================================================
-         12. RODAPÉ EDITORIAL COMPLETO
-         ================================================================= -->
-    <footer class="landing-footer">
-        <div class="footer-grid">
-            <div class="footer-brand-col">
-                <a href="#topo" class="landing-brand" aria-label="Voltar ao topo">
-                    <img src="{{ url_for('static', filename='img/brand/stoppacore-light-H.png') }}"
-                         alt="Stoppa Core" class="footer-logo brand-light-only">
-                    <img src="{{ url_for('static', filename='img/brand/stoppacore-dark-H.png') }}"
-                         alt="Stoppa Core" class="footer-logo brand-dark-only">
-                </a>
-                <p class="footer-tagline">O núcleo de engenharia para operações de e-commerce multicanal sem furo de estoque.</p>
+    <!-- =====================================================================
+         RODAPÉ MINIMALISTA
+         ===================================================================== -->
+    <footer class="sc-footer">
+        <div class="sc-container">
+            <div class="sc-footer-grid">
+                <div>
+                    <a href="#topo" class="sc-brand" aria-label="Stoppa Core">
+                        <img src="{{ url_for('static', filename='img/brand/stoppacore-light-H.png') }}"
+                             alt="Stoppa Core" class="sc-brand-logo brand-light-only" style="margin-bottom: 0.75rem;">
+                        <img src="{{ url_for('static', filename='img/brand/stoppacore-dark-H.png') }}"
+                             alt="Stoppa Core" class="sc-brand-logo brand-dark-only" style="margin-bottom: 0.75rem;">
+                    </a>
+                    <p class="sc-lead" style="font-size: 0.88rem; max-width: 300px;">Gestão multicanal e sincronização de estoque em tempo real para operações que não podem parar.</p>
+                </div>
+
+                <div class="sc-footer-col">
+                    <h4>Produto</h4>
+                    <a href="#demonstracao">Em Movimento</a>
+                    <a href="#simulador">Simulador ao Vivo</a>
+                    <a href="#recursos">Recursos & Equipe</a>
+                    <a href="#como-funciona">Como Funciona</a>
+                </div>
+
+                <div class="sc-footer-col">
+                    <h4>Comercial</h4>
+                    <a href="#canais">6 Lojas Integradas</a>
+                    <a href="#economia">Calculadora de Economia</a>
+                    <a href="#planos">Planos & Acesso</a>
+                    <a href="#duvidas">Perguntas Frequentes</a>
+                </div>
+
+                <div class="sc-footer-col">
+                    <h4>Conta</h4>
+                    <a href="{{ url_for('auth.login') }}">Entrar no Painel</a>
+                    <a href="{{ url_for('auth.register') }}">Criar Conta Grátis</a>
+                </div>
             </div>
 
-            <div class="footer-links-col">
-                <span class="mono-label">NAVEGAÇÃO</span>
-                <a href="#demo">Simulador ao Vivo</a>
-                <a href="#operacao">Operação & RBAC</a>
-                <a href="#como-funciona">Como Funciona</a>
-                <a href="#roi">Calculadora ROI</a>
+            <div class="sc-footer-bottom">
+                <span>&copy; <span id="landing-year">2026</span> Stoppa Core — Gestão Multicanal. Todos os direitos reservados.</span>
+                <span>AliExpress · Amazon · Mercado Livre · Shein · Shopee · TikTok Shop</span>
             </div>
-
-            <div class="footer-links-col">
-                <span class="mono-label">ECOSSISTEMA</span>
-                <a href="#canais">6 Marketplaces</a>
-                <a href="#arquitetura">Ficha Técnica</a>
-                <a href="#faq">Perguntas Frequentes</a>
-                <a href="#topo">Voltar ao Topo &uarr;</a>
-            </div>
-
-            <div class="footer-links-col">
-                <span class="mono-label">ACESSO DIRETO</span>
-                <a href="{{ url_for('auth.login') }}">Entrar no Painel</a>
-                <a href="{{ url_for('auth.register') }}">Criar Nova Loja</a>
-            </div>
-        </div>
-
-        <div class="footer-bottom-bar">
-            <p>&copy; <span id="landing-current-year">2026</span> Stoppa Core — E-commerce Management. Todos os direitos reservados.</p>
-            <span class="mono-tag">6 CANAIS · WAL MODE · RBAC · CSRF</span>
         </div>
     </footer>
 
-    <!-- Barra Flutuante de Conversão Rápida (Exibida após passar do Hero) -->
-    <div class="sticky-cta-dock" id="sticky-cta-dock" aria-hidden="true">
-        <div class="sticky-cta-copy">
-            <span class="status-pulse-dot"></span>
-            <span><strong>Stoppa Core</strong> · Blindagem multicanal para 6 marketplaces</span>
-        </div>
-        <div class="sticky-cta-actions">
-            <a href="#demo" class="sticky-cta-link">Testar Demo</a>
-            <a href="{{ url_for('auth.register') }}" class="btn-nav-register">Criar Conta Grátis</a>
+    <!-- =====================================================================
+         MODAL CINEMA WIDESCREEN "VER EM 45 SEGUNDOS"
+         ===================================================================== -->
+    <div class="sc-video-modal" id="video-tour-modal" role="dialog" aria-modal="true" aria-labelledby="modal-reel-title" aria-hidden="true">
+        <div class="sc-modal-dialog">
+            <div class="sc-modal-head">
+                <span class="sc-eyebrow" id="modal-reel-tag" style="margin-bottom: 0;">01 · VENDA APROVADA</span>
+                <button type="button" class="sc-mobile-close" data-close-video-modal aria-label="Fechar apresentação">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="sc-modal-stage media-video-stage" style="border: none; border-radius: 0;">
+                <video id="modal-native-video"
+                       muted playsinline preload="metadata"
+                       data-video-src="{{ url_for('static', filename='video/landing/demo-overview.mp4') }}">
+                </video>
+                <canvas class="sc-reel-canvas" id="modal-reel-canvas"></canvas>
+            </div>
+
+            <div class="sc-modal-footer">
+                <div>
+                    <h3 id="modal-reel-title" style="font-family: var(--font-display); font-size: 1.2rem; margin: 0 0 0.3rem;">O pedido entra e reserva a peça no mesmo instante</h3>
+                    <p id="modal-reel-caption" style="font-size: 0.9rem; color: var(--sc-text-muted); margin: 0;">Uma compra na Shopee ou no Mercado Livre é reconhecida na hora e bloqueia a unidade antes que outra loja venda o mesmo item.</p>
+                </div>
+
+                <div class="sc-reel-track">
+                    <div class="sc-reel-progress" id="modal-reel-progress"></div>
+                </div>
+
+                <div class="sc-modal-controls">
+                    <div style="display: flex; align-items: center; gap: 0.75rem;">
+                        <button type="button" class="sc-btn-secondary" id="btn-modal-reel-toggle" style="min-height: 36px; padding: 0.4rem 0.95rem; font-size: 0.82rem;">
+                            <span data-modal-play-label>Pausar</span>
+                        </button>
+                        <span id="modal-reel-time" style="font-family: var(--font-mono); font-size: 0.78rem; color: var(--sc-text-muted);">00:00 / 00:45</span>
+                    </div>
+
+                    <div class="sc-modal-chapters">
+                        <button type="button" class="sc-modal-ch-btn is-active" data-modal-chapter="0">1. Venda</button>
+                        <button type="button" class="sc-modal-ch-btn" data-modal-chapter="1">2. 6 Lojas</button>
+                        <button type="button" class="sc-modal-ch-btn" data-modal-chapter="2">3. Proteção</button>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -1128,6 +1205,13 @@
 {% endblock %}
 
 {% block extra_scripts %}
+<script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js" defer crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@rive-app/canvas@2.21.6/rive.js" defer crossorigin="anonymous"></script>
+<script src="{{ url_for('static', filename='js/landing-3d.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/landing-rive.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/landing-video.js') }}" defer></script>
 <script src="{{ url_for('static', filename='js/landing.js') }}" defer></script>
 {% endblock %}

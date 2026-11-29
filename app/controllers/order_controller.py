@@ -76,7 +76,7 @@ def simulate_order():
     store_id = session.get("store_id")
     user_id = session.get("user_id")
 
-    channel = request.form.get("channel", "shopee").strip().lower()
+    channel = request.form.get("channel", "aliexpress").strip().lower()
     customer_name = request.form.get("customer_name", "").strip()
     customer_document = request.form.get("customer_document", "").strip()
     external_order_id = request.form.get("external_order_id", "").strip()
@@ -187,7 +187,7 @@ def update_order_status(order_id):
 def receive_webhook(channel):
     """
     Endpoint receptor autenticado de Webhooks Multicanal
-    (Shopee, Mercado Livre, TikTok Shop, AliExpress, Amazon e Shein).
+    (AliExpress, Amazon, Mercado Livre, Shein, Shopee e TikTok Shop).
     Exige cabeçalho 'X-Webhook-Secret' correspondente à loja de destino.
     """
     ip_origem = request.remote_addr or "local"

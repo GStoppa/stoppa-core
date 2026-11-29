@@ -6,12 +6,12 @@ from app.utils.upload import salvar_logo_loja, remover_imagem_produto
 store_bp = Blueprint("store", __name__, url_prefix="/store")
 
 ROTULOS_CANAIS = (
-    ("shopee_shop_id", "Shop ID da Shopee"),
-    ("ml_user_id", "User ID do Mercado Livre"),
-    ("tiktok_shop_id", "Shop Code do TikTok Shop"),
     ("aliexpress_seller_id", "Seller ID do AliExpress"),
     ("amazon_seller_id", "Merchant Token da Amazon"),
+    ("ml_user_id", "User ID do Mercado Livre"),
     ("shein_seller_id", "Supplier ID da Shein"),
+    ("shopee_shop_id", "Shop ID da Shopee"),
+    ("tiktok_shop_id", "Shop Code do TikTok Shop"),
 )
 
 

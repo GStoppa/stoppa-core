@@ -100,6 +100,7 @@ def create_app():
     from app.controllers.store_controller import store_bp
     from app.controllers.category_controller import category_bp
     from app.controllers.order_controller import order_bp
+    from app.controllers.integration_controller import integration_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(main_bp)
@@ -110,6 +111,7 @@ def create_app():
     app.register_blueprint(store_bp)
     app.register_blueprint(category_bp)
     app.register_blueprint(order_bp)
+    app.register_blueprint(integration_bp)
 
     @app.route("/favicon.ico")
     def favicon():

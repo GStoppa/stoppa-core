@@ -221,25 +221,30 @@ def receive_webhook(channel):
     try:
         store_id = Order.resolver_loja_webhook(channel, payload, provided_secret=provided_secret)
 
-        customer_block = payload.get("customer") if isinstance(payload.get("customer"), dict) else {}
-        customer_name = (
-            payload.get("customer_name")
-            or customer_block.get("name")
-            or "Cliente Marketplace"
-        )
-        customer_document = (
-            payload.get("customer_document")
-            or customer_block.get("document")
-            or None
-        )
-        external_order_id = (
-            payload.get("external_order_id")
-            or payload.get("order_id")
-            or payload.get("order_sn")
-        )
-        status = payload.get("status") or "pago"
-        notes = payload.get("notes") or None
-        items_input = payload.get("items") or []
+        from app.models.channel_connection_model import ChannelConnection
+        from app.models.sync_job_model import SyncLog
+        from app.integrations.registry import get_connector
+
+        conn_obj = ChannelConnection.buscar_por_canal(store_id, channel)
+        if conn_obj:
+            parsed = get_connector(conn_obj).parse_webhook(dict(request.headers), payload)
+        else:
+            customer_block = payload.get("customer") if isinstance(payload.get("customer"), dict) else {}
+            parsed = {
+                "customer_name": payload.get("customer_name") or customer_block.get("name") or "Cliente Marketplace",
+                "customer_document": payload.get("customer_document") or customer_block.get("document") or None,
+                "external_order_id": payload.get("external_order_id") or payload.get("order_id") or payload.get("order_sn"),
+                "status": payload.get("status") or "pago",
+                "notes": payload.get("notes") or None,
+                "items": payload.get("items") or [],
+            }
+
+        customer_name = parsed.get("customer_name") or "Cliente Marketplace"
+        customer_document = parsed.get("customer_document")
+        external_order_id = parsed.get("external_order_id")
+        status = parsed.get("status") or "pago"
+        notes = parsed.get("notes")
+        items_input = parsed.get("items") or []
 
         pedido, criado_agora = Order.criar_pedido_com_baixa(
             store_id=store_id,
@@ -252,6 +257,20 @@ def receive_webhook(channel):
             notes=str(notes) if notes is not None else None,
             user_id=None,
             origem_label="Webhook API",
+        )
+
+        SyncLog.registrar(
+            store_id=store_id,
+            channel=channel,
+            event_type="webhook_in",
+            direction="inbound",
+            status="success" if criado_agora else "skipped",
+            message=(
+                f"Pedido #{pedido.external_order_id} recebido via webhook e estoque abatido."
+                if criado_agora
+                else f"Webhook duplicado ignorado por idempotência (#{pedido.external_order_id})."
+            ),
+            payload_summary=f"order={pedido.external_order_id} items={len(pedido.items)}",
         )
 
         if criado_agora:

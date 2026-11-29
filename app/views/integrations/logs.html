@@ -1,0 +1,223 @@
+{% extends 'layouts/admin_base.html' %}
+{% from 'partials/_channel_icon.html' import channel_icon %}
+{% block title %}Fila &amp; Logs Multicanal{% endblock %}
+{% block page_title %}Fila Outbox, Logs &amp; Simulador{% endblock %}
+
+{% block content %}
+<div class="dashboard-overview-header">
+    <div class="overview-title-group">
+        <span class="overview-eyebrow">Outbox Transacional, Coalescência &amp; Auditoria</span>
+        <h2 class="overview-heading">Monitor de Fila &amp; Corrida da Última Peça</h2>
+        <span class="overview-subheading">Acompanhe jobs coalescidos, retentativas com backoff exponencial, dead-letter e eventos de entrada/saída.</span>
+    </div>
+    <div class="overview-badge-group orders-header-actions">
+        <form method="POST" action="{{ url_for('integration.process_queue') }}" class="d-inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn-primary">
+                <span>Processar Fila Agora ({{ metricas_fila.pending + metricas_fila.failed }})</span>
+            </button>
+        </form>
+    </div>
+</div>
+
+{% include 'integrations/_subnav.html' %}
+
+<div class="dashboard-metrics-grid">
+    <div class="kpi-card kpi-card-primary">
+        <div class="kpi-card-header">
+            <span class="kpi-label">Jobs Entregues</span>
+        </div>
+        <div class="kpi-metric-number text-emerald">
+            {{ metricas_fila.success }} <span class="kpi-unit text-emerald">confirmados</span>
+        </div>
+        <div class="kpi-card-footer">
+            <span class="kpi-subtext">{{ metricas_fila.pending }} aguardando envio</span>
+        </div>
+    </div>
+
+    <div class="kpi-card kpi-card-success">
+        <div class="kpi-card-header">
+            <span class="kpi-label">Economia por Coalescência</span>
+        </div>
+        <div class="kpi-metric-number">
+            {{ metricas_fila.total_coalesced }} <span class="kpi-unit">chamadas poupadas</span>
+        </div>
+        <div class="kpi-card-footer">
+            <span class="kpi-subtext">Agrupamento automático contra Rate Limit 429</span>
+        </div>
+    </div>
+
+    <div class="kpi-card {% if metricas_fila.dead_letter > 0 or metricas_fila.failed > 0 %}kpi-card-warning{% else %}kpi-card-success{% endif %}">
+        <div class="kpi-card-header">
+            <span class="kpi-label">Retry / Dead-Letter</span>
+        </div>
+        <div class="kpi-metric-number {% if metricas_fila.dead_letter > 0 or metricas_fila.failed > 0 %}text-amber{% else %}text-emerald{% endif %}">
+            {{ metricas_fila.failed }} / {{ metricas_fila.dead_letter }}
+        </div>
+        <div class="kpi-card-footer">
+            <span class="kpi-subtext">Backoff exponencial até 3 tentativas</span>
+        </div>
+    </div>
+</div>
+
+<section class="integ-panel-card integ-race-box mb-4">
+    <div class="integ-panel-header">
+        <div>
+            <h3 class="integ-panel-title">Simulador de Corrida da Última Peça (Trava Atômica + Propagação)</h3>
+            <p class="integ-panel-subtitle">Dispara dois pedidos simultâneos disputando todo o estoque disponível do SKU escolhido: apenas o primeiro confirma e todos os outros canais conectados zeram automaticamente.</p>
+        </div>
+    </div>
+
+    <form method="POST" action="{{ url_for('integration.simulate_race') }}" class="integ-race-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-group">
+            <label for="race_variant_id">SKU Disputado *</label>
+            <select id="race_variant_id" name="variant_id" class="form-control" required>
+                {% for v in variantes %}
+                    <option value="{{ v.id }}">[{{ v.sku }}] {{ v.product_name }} — Saldo atual: {{ v.stock_quantity }} un</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="race_ch_a">Canal Disparo #1</label>
+            <select id="race_ch_a" name="channel_a" class="form-control">
+                {% for code, label in ordered_channels %}
+                    <option value="{{ code }}" {% if code == 'shopee' %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="race_ch_b">Canal Disparo #2</label>
+            <select id="race_ch_b" name="channel_b" class="form-control">
+                {% for code, label in ordered_channels %}
+                    <option value="{{ code }}" {% if code == 'mercadolivre' %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="integ-race-submit">
+            <button type="submit" class="btn-primary">Disparar Corrida Simultânea</button>
+        </div>
+    </form>
+</section>
+
+<section class="integ-panel-card mb-4">
+    <div class="integ-panel-header">
+        <h3 class="integ-panel-title">Fila Outbox de Propagação (`sync_jobs`)</h3>
+        <form method="GET" action="{{ url_for('integration.logs') }}" class="integ-filter-form">
+            <select name="job_status" class="form-control">
+                <option value="">Todos os status</option>
+                <option value="pending" {% if selected_job_status == 'pending' %}selected{% endif %}>Pendentes</option>
+                <option value="success" {% if selected_job_status == 'success' %}selected{% endif %}>Sucesso</option>
+                <option value="failed" {% if selected_job_status == 'failed' %}selected{% endif %}>Agendados (Retry)</option>
+                <option value="dead_letter" {% if selected_job_status == 'dead_letter' %}selected{% endif %}>Dead-Letter</option>
+            </select>
+            <button type="submit" class="btn-secondary btn-small">Filtrar</button>
+        </form>
+    </div>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>#ID</th>
+                    <th>Canal</th>
+                    <th>SKU / Anúncio</th>
+                    <th>Saldo Alvo</th>
+                    <th>Coalescido</th>
+                    <th>Tentativas</th>
+                    <th>Status</th>
+                    <th>Ação</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for job in jobs %}
+                    <tr>
+                        <td><code>#{{ job.id }}</code></td>
+                        <td>
+                            <span class="integ-table-channel">
+                                {{ channel_icon(job.channel, 15) }}
+                                <span>{{ job.channel_label }}</span>
+                            </span>
+                        </td>
+                        <td>
+                            <strong>{{ job.sku }}</strong>
+                            <small class="text-muted d-block">{{ job.external_item_id or '—' }}</small>
+                        </td>
+                        <td><strong>{{ job.target_stock if job.target_stock is not none else '—' }} un</strong></td>
+                        <td><code>x{{ job.coalesced_count }}</code></td>
+                        <td>{{ job.attempts }}/{{ job.max_attempts }}</td>
+                        <td>
+                            <span class="integ-status-pill status-{{ 'connected' if job.status == 'success' else ('error' if job.status in ['failed', 'dead_letter'] else 'disconnected') }}">
+                                {{ job.status }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if job.status in ['failed', 'dead_letter'] %}
+                                <form method="POST" action="{{ url_for('integration.retry_job', job_id=job.id) }}" class="d-inline">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn-secondary btn-small">Reenviar</button>
+                                </form>
+                            {% else %}
+                                <small class="text-muted">{{ job.latency_ms or 0 }} ms</small>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="8" class="text-center text-muted py-4">Nenhum job registrado na fila até o momento.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="integ-panel-card">
+    <div class="integ-panel-header">
+        <h3 class="integ-panel-title">Histórico de Eventos Inbound &amp; Outbound (`sync_logs`)</h3>
+    </div>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Data/Hora</th>
+                    <th>Direção</th>
+                    <th>Canal</th>
+                    <th>Evento</th>
+                    <th>Mensagem &amp; Payload</th>
+                    <th>Latência</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ev in eventos %}
+                    <tr>
+                        <td><small>{{ ev.created_at | datetime_format }}</small></td>
+                        <td><code>{{ ev.direction }}</code></td>
+                        <td><strong>{{ ev.channel }}</strong></td>
+                        <td><code>{{ ev.event_type }}</code></td>
+                        <td>
+                            <div>{{ ev.message }}</div>
+                            {% if ev.payload_summary %}
+                                <small class="text-muted"><code>{{ ev.payload_summary }}</code></small>
+                            {% endif %}
+                        </td>
+                        <td><small>{{ ev.latency_ms or 0 }} ms</small></td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">Nenhum evento registrado ainda.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/integrations.js') }}"></script>
+{% endblock %}

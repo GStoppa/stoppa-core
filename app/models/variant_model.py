@@ -274,7 +274,17 @@ class ProductVariant:
                 reason=motivo,
             ).salvar(cursor=cursor)
 
-            return True
+            from app.services.sync_engine import SyncEngine
+            SyncEngine.enfileirar_propagacao_variante(
+                store_id=store_id,
+                variant_id=variant_id,
+                trigger_source="stock_adjust",
+                cursor=cursor,
+            )
+
+        from app.services.sync_engine import SyncEngine
+        SyncEngine.disparar_se_auto(store_id)
+        return True
 
     @classmethod
     def registrar_movimento(
@@ -346,7 +356,17 @@ class ProductVariant:
                 reason=motivo,
             ).salvar(cursor=cursor)
 
-            return True
+            from app.services.sync_engine import SyncEngine
+            SyncEngine.enfileirar_propagacao_variante(
+                store_id=store_id,
+                variant_id=variant_id,
+                trigger_source=f"movement:{tipo}",
+                cursor=cursor,
+            )
+
+        from app.services.sync_engine import SyncEngine
+        SyncEngine.disparar_se_auto(store_id)
+        return True
 
     @classmethod
     def excluir(cls, variant_id: int, store_id: int) -> bool:

@@ -1,0 +1,208 @@
+{% extends 'layouts/admin_base.html' %}
+{% from 'partials/_channel_icon.html' import channel_icon %}
+{% block title %}Mapeamento de SKUs{% endblock %}
+{% block page_title %}Mapeamento SKU &amp; Reconciliação{% endblock %}
+
+{% block content %}
+<div class="dashboard-overview-header">
+    <div class="overview-title-group">
+        <span class="overview-eyebrow">Vínculo Catálogo ↔ Marketplaces</span>
+        <h2 class="overview-heading">Mapeamento de SKUs &amp; Detector de Divergência</h2>
+        <span class="overview-subheading">Vincule variantes aos IDs externos, defina estoque de segurança (buffer) e reconcilie saldos remotos.</span>
+    </div>
+    <div class="overview-badge-group orders-header-actions">
+        <form method="POST" action="{{ url_for('integration.auto_match') }}" class="d-inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn-secondary">
+                <span>Auto-Vincular por SKU</span>
+            </button>
+        </form>
+
+        <form method="POST" action="{{ url_for('integration.reconcile') }}" class="d-inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="redirect_to" value="mappings">
+            <button type="submit" class="btn-secondary">
+                <span>Detectar Divergências</span>
+            </button>
+        </form>
+
+        {% if total_divergencias > 0 %}
+            <form method="POST" action="{{ url_for('integration.fix_drifts') }}" class="d-inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn-primary">
+                    <span>Corrigir Todas ({{ total_divergencias }})</span>
+                </button>
+            </form>
+        {% endif %}
+    </div>
+</div>
+
+{% include 'integrations/_subnav.html' %}
+
+<section class="integ-panel-card mb-4">
+    <div class="integ-panel-header">
+        <div>
+            <h3 class="integ-panel-title">Vincular ou Atualizar Anúncio Externo</h3>
+            <p class="integ-panel-subtitle">O saldo enviado ao canal será sempre <code>max(0, estoque_físico - buffer)</code>.</p>
+        </div>
+    </div>
+
+    <form method="POST" action="{{ url_for('integration.save_mapping') }}" class="integ-mapping-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="integ-form-grid-5">
+            <div class="form-group">
+                <label for="map_variant_id">Variante Interna (SKU) *</label>
+                <select id="map_variant_id" name="variant_id" class="form-control" required>
+                    {% for v in variantes %}
+                        <option value="{{ v.id }}">[{{ v.sku }}] {{ v.product_name }} ({{ v.variant_name }}) — {{ v.stock_quantity }} un</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="map_channel">Marketplace *</label>
+                <select id="map_channel" name="channel" class="form-control" required>
+                    {% for code, label in ordered_channels %}
+                        <option value="{{ code }}">{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="map_ext_item">ID do Anúncio Externo *</label>
+                <input type="text" id="map_ext_item" name="external_item_id" class="form-control" placeholder="Ex: MLB-445566 / ASIN-B01" required>
+            </div>
+
+            <div class="form-group">
+                <label for="map_ext_sku">SKU no Canal (Opcional)</label>
+                <input type="text" id="map_ext_sku" name="external_sku" class="form-control" placeholder="Padrão: SKU interno">
+            </div>
+
+            <div class="form-group">
+                <label for="map_buffer">Buffer de Segurança</label>
+                <input type="number" id="map_buffer" name="stock_buffer" min="0" value="0" class="form-control">
+            </div>
+        </div>
+
+        <div class="integ-drawer-footer">
+            <div class="integ-inline-price">
+                <label for="map_price">Preço Específico no Canal (R$ opcional):</label>
+                <input type="number" step="0.01" min="0.01" id="map_price" name="price_override" class="form-control integ-price-input" placeholder="Usar preço base">
+            </div>
+            <button type="submit" class="btn-primary">Salvar Vínculo &amp; Sincronizar</button>
+        </div>
+    </form>
+</section>
+
+<section class="integ-panel-card">
+    <div class="integ-panel-header integ-filter-bar">
+        <form method="GET" action="{{ url_for('integration.mappings') }}" class="integ-filter-form">
+            <input type="text" name="q" value="{{ busca }}" class="form-control" placeholder="Buscar por SKU, produto ou ID externo...">
+            <select name="channel" class="form-control">
+                <option value="">Todos os 6 canais</option>
+                {% for code, label in ordered_channels %}
+                    <option value="{{ code }}" {% if selected_channel == code %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+            <label class="integ-checkbox-row m-0">
+                <input type="checkbox" name="drift" value="1" {% if only_drift %}checked{% endif %}>
+                <span>Apenas divergentes</span>
+            </label>
+            <button type="submit" class="btn-secondary btn-small">Filtrar</button>
+        </form>
+    </div>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Canal</th>
+                    <th>Produto / SKU Interno</th>
+                    <th>Anúncio / SKU Externo</th>
+                    <th>Físico / Buffer</th>
+                    <th>Saldo Efetivo vs Remoto</th>
+                    <th>Status</th>
+                    <th>Ações</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in listings %}
+                    <tr>
+                        <td>
+                            <span class="integ-table-channel">
+                                {{ channel_icon(item.channel, 16) }}
+                                <strong>{{ item.channel_label }}</strong>
+                            </span>
+                        </td>
+                        <td>
+                            <div><strong>{{ item.product_name }}</strong></div>
+                            <small class="text-muted">SKU: <code>{{ item.sku }}</code> · {{ item.variant_name }}</small>
+                        </td>
+                        <td>
+                            <div><code>{{ item.external_item_id }}</code></div>
+                            <small class="text-muted">SKU Ext: {{ item.external_sku or item.sku }}</small>
+                        </td>
+                        <td>
+                            <span>{{ item.physical_stock }} un</span>
+                            {% if item.stock_buffer > 0 %}
+                                <small class="text-muted">(buffer -{{ item.stock_buffer }})</small>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <strong>{{ item.effective_stock }} un</strong>
+                            <span class="text-muted">vs</span>
+                            <code class="{% if item.drift_detected %}text-amber{% endif %}">
+                                {{ item.remote_stock_snapshot if item.remote_stock_snapshot is not none else '—' }} un
+                            </code>
+                        </td>
+                        <td>
+                            {% if item.drift_detected %}
+                                <span class="integ-status-pill status-token_expired">Divergente</span>
+                            {% elif item.sync_status == 'synced' %}
+                                <span class="integ-status-pill status-connected">Sincronizado</span>
+                            {% elif item.sync_status == 'error' %}
+                                <span class="integ-status-pill status-error" title="{{ item.last_error }}">Erro</span>
+                            {% else %}
+                                <span class="integ-status-pill status-disconnected">{{ item.sync_status }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="integ-row-actions">
+                                {% if item.drift_detected %}
+                                    <form method="POST" action="{{ url_for('integration.fix_drifts') }}" class="d-inline">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <input type="hidden" name="listing_id" value="{{ item.id }}">
+                                        <button type="submit" class="btn-primary btn-small">Corrigir Saldo</button>
+                                    </form>
+                                {% else %}
+                                    <form method="POST" action="{{ url_for('integration.simulate_drift', listing_id=item.id) }}" class="d-inline">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn-secondary btn-small" title="Simular edição externa de estoque neste marketplace">
+                                            Simular Drift
+                                        </button>
+                                    </form>
+                                {% endif %}
+
+                                <form method="POST" action="{{ url_for('integration.delete_mapping', listing_id=item.id) }}" class="d-inline">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn-action btn-delete" title="Desvincular anúncio">Remover</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-4">
+                            Nenhum anúncio vinculado encontrado. Use o formulário acima ou clique em "Auto-Vincular por SKU".
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/integrations.js') }}"></script>
+{% endblock %}

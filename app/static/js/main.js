@@ -1,4 +1,10 @@
 /**
+ * STOPPA CORE — Motor Global do Painel Administrativo & Autenticação
+ * Preserva 100% dos utilitários (alertas, steppers, gaveta mobile, segredo webhook, history back)
+ * e adiciona micro-animações leves (entrada escalonada limpa + brilho sutil em mouse fino).
+ */
+
+/**
  * Remove o alerta com transição de opacidade e encolhimento vertical.
  * @param {HTMLElement} botao - O botão de fechar clicado.
  */
@@ -8,7 +14,7 @@ function fecharAlerta(botao) {
     alerta.dataset.closing = "true";
 
     alerta.style.transition =
-        "opacity 0.2s ease, transform 0.2s ease, max-height 0.25s ease, margin 0.2s ease, padding 0.2s ease";
+        "opacity 0.22s ease, transform 0.22s ease, max-height 0.26s ease, margin 0.22s ease, padding 0.22s ease";
     alerta.style.opacity = "0";
     alerta.style.transform = "translateY(-6px)";
     alerta.style.maxHeight = alerta.offsetHeight + "px";
@@ -27,7 +33,7 @@ function fecharAlerta(botao) {
         if (container && container.querySelectorAll(".alert").length === 0) {
             container.remove();
         }
-    }, 260);
+    }, 280);
 }
 
 /**
@@ -57,11 +63,19 @@ function inicializarSteppersEstoque(contexto = document) {
         `;
         widget.appendChild(arrows);
 
+        function pulsarWidget() {
+            widget.classList.remove("is-bumped");
+            void widget.offsetWidth;
+            widget.classList.add("is-bumped");
+            setTimeout(() => widget.classList.remove("is-bumped"), 260);
+        }
+
         arrows.querySelector(".up").addEventListener("click", (e) => {
             e.preventDefault();
             e.stopPropagation();
             const valorAtual = parseInt(input.value, 10) || 0;
             input.value = valorAtual + 1;
+            pulsarWidget();
             input.dispatchEvent(new Event("input", { bubbles: true }));
             input.dispatchEvent(new Event("change", { bubbles: true }));
         });
@@ -71,6 +85,7 @@ function inicializarSteppersEstoque(contexto = document) {
             e.stopPropagation();
             const valorAtual = parseInt(input.value, 10) || 0;
             input.value = Math.max(0, valorAtual - 1);
+            pulsarWidget();
             input.dispatchEvent(new Event("input", { bubbles: true }));
             input.dispatchEvent(new Event("change", { bubbles: true }));
         });
@@ -78,6 +93,9 @@ function inicializarSteppersEstoque(contexto = document) {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const hasFinePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+
     // 1. Menu Mobile (Gaveta Lateral, Overlay e tecla Escape)
     const mobileBtn = document.getElementById("mobile-menu-btn");
     const sidebar = document.getElementById("sidebar");
@@ -191,8 +209,10 @@ document.addEventListener("DOMContentLoaded", () => {
             if (copiado) {
                 const original = btnCopyWebhookSecret.textContent;
                 btnCopyWebhookSecret.textContent = "Copiado!";
+                btnCopyWebhookSecret.classList.add("is-copied");
                 setTimeout(() => {
                     btnCopyWebhookSecret.textContent = original;
+                    btnCopyWebhookSecret.classList.remove("is-copied");
                 }, 1600);
             }
         });
@@ -209,4 +229,37 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         });
     });
+
+    // 8. Entrada escalonada leve & limpa nos painéis internos (sem travar :hover)
+    if (!prefersReducedMotion) {
+        const enterTargets = document.querySelectorAll(
+            ".dashboard-metrics-grid .kpi-card, .content-body > .content-box, .content-body > .dashboard-split-layout > .content-panel, .content-body > .form-container-sm > .content-box, .content-body > .form-container-md .content-box, .auth-split-shell, .auth-card-solo"
+        );
+        enterTargets.forEach((el, idx) => {
+            el.style.animationDelay = `${Math.min(idx * 45, 240)}ms`;
+            el.classList.add("app-enter-animating");
+            el.addEventListener(
+                "animationend",
+                () => {
+                    el.classList.remove("app-enter-animating");
+                    el.style.animationDelay = "";
+                },
+                { once: true }
+            );
+        });
+    }
+
+    // 9. Brilho especular suave sob o cursor em dispositivos com mouse fino
+    if (!prefersReducedMotion && hasFinePointer) {
+        document.querySelectorAll(".kpi-card, .channel-integration-item").forEach((card) => {
+            card.addEventListener("pointermove", (e) => {
+                const rect = card.getBoundingClientRect();
+                if (!rect.width || !rect.height) return;
+                const px = ((e.clientX - rect.left) / rect.width) * 100;
+                const py = ((e.clientY - rect.top) / rect.height) * 100;
+                card.style.setProperty("--glare-x", `${px.toFixed(1)}%`);
+                card.style.setProperty("--glare-y", `${py.toFixed(1)}%`);
+            });
+        });
+    }
 });

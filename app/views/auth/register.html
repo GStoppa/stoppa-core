@@ -1,43 +1,80 @@
 {% extends 'layouts/base.html' %}
-{% block title %}Cadastrar Loja - Stoppa Core{% endblock %}
+{% block title %}Criar Conta da Loja - Stoppa Core{% endblock %}
+
+{% block meta %}
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+{% endblock %}
 
 {% block body %}
 <div class="auth-page">
-    <div class="auth-container">
+    <div class="auth-split-shell">
+        <!-- Painel Visual WebGL 3D Interativo (Matriz Modular Reativa ao Cadastro) -->
+        <aside class="auth-visual-panel">
+            <div class="auth-visual-top auth-visual-top-row" data-auth-stagger>
+                <span class="auth-visual-eyebrow">
+                    <span class="auth-live-dot" aria-hidden="true"></span>
+                    Matriz 3D · Sem Cartão
+                </span>
+                <span class="auth-progress-pill" id="auth-progress-pill">0/5 preenchidos</span>
+            </div>
+
+            <div class="auth-3d-viewport"
+                 id="auth-3d-stage"
+                 data-auth-scene="register"
+                 title="Arraste em 360° ou preencha os campos para organizar o galpão 3D">
+                <canvas id="auth-3d-canvas" aria-label="Matriz modular 3D interativa de configuração da loja"></canvas>
+                <div class="auth-3d-tooltip" id="auth-3d-tooltip" hidden></div>
+            </div>
+
+            <div class="auth-visual-bottom" data-auth-stagger>
+                <h2 class="auth-visual-quote">Proteja sua reputação contra vendas sem estoque.</h2>
+                <p class="auth-visual-desc">Centralize AliExpress, Amazon, Mercado Livre, Shein, Shopee e TikTok Shop em um painel isolado para sua operação.</p>
+                <div class="auth-visual-channels" role="group" aria-label="Destacar canal na cena 3D">
+                    <button type="button" class="auth-visual-chip" data-auth-channel="0">AliExpress</button>
+                    <button type="button" class="auth-visual-chip" data-auth-channel="1">Amazon</button>
+                    <button type="button" class="auth-visual-chip" data-auth-channel="2">Mercado Livre</button>
+                    <button type="button" class="auth-visual-chip" data-auth-channel="3">Shein</button>
+                    <button type="button" class="auth-visual-chip" data-auth-channel="4">Shopee</button>
+                    <button type="button" class="auth-visual-chip" data-auth-channel="5">TikTok Shop</button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Formulário Limpo de Cadastro -->
         <div class="auth-card">
-            <div class="auth-header">
+            <div class="auth-header" data-auth-stagger>
                 <a href="{{ url_for('main.landing') }}" class="auth-brand-logo-box" title="Voltar à Página Inicial">
-                    <img src="{{ url_for('static', filename='img/brand/stoppacore-dark-V.png') }}" 
-                         alt="Stoppa Core" 
+                    <img src="{{ url_for('static', filename='img/brand/stoppacore-dark-H.png') }}"
+                         alt="Stoppa Core"
                          class="auth-brand-img brand-dark-only">
-                    <img src="{{ url_for('static', filename='img/brand/stoppacore-light-V.png') }}" 
-                         alt="Stoppa Core" 
+                    <img src="{{ url_for('static', filename='img/brand/stoppacore-light-H.png') }}"
+                         alt="Stoppa Core"
                          class="auth-brand-img brand-light-only">
                 </a>
-                <h1 class="auth-title">Criar Conta da Loja</h1>
-                <p class="auth-subtitle">Registre sua loja e centralize a operação do seu e-commerce.</p>
+                <h1 class="auth-title">Criar conta da sua loja</h1>
+                <p class="auth-subtitle">Configure sua operação multicanal gratuitamente sem cartão de crédito.</p>
             </div>
 
             {% include 'partials/_alerts.html' %}
 
             <form method="POST" action="{{ url_for('auth.register') }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <div class="form-group">
+                <div class="form-group" data-auth-stagger>
                     <label for="store_name">Nome da Loja *</label>
                     <input type="text" id="store_name" name="store_name" value="{{ form_data.get('store_name', '') if form_data else '' }}" class="form-control" placeholder="Ex: Minha Loja Matriz" required autofocus>
                 </div>
 
-                <div class="form-group">
+                <div class="form-group" data-auth-stagger>
                     <label for="name">Seu Nome Completo *</label>
                     <input type="text" id="name" name="name" value="{{ form_data.get('name', '') if form_data else '' }}" class="form-control" placeholder="Ex: João da Silva" required>
                 </div>
 
-                <div class="form-group">
+                <div class="form-group" data-auth-stagger>
                     <label for="email">Seu E-mail *</label>
                     <input type="email" id="email" name="email" value="{{ form_data.get('email', '') if form_data else '' }}" class="form-control" placeholder="joao@loja.com" required>
                 </div>
 
-                <div class="form-grid-2">
+                <div class="form-grid-2" data-auth-stagger>
                     <div class="form-group">
                         <label for="password">Senha *</label>
                         <input type="password" id="password" name="password" class="form-control" placeholder="Mínimo 6 dígitos" minlength="6" required>
@@ -48,13 +85,28 @@
                     </div>
                 </div>
 
-                <button type="submit" class="btn-primary w-100 mb-2">Concluir Cadastro</button>
+                <div data-auth-stagger>
+                    <button type="submit" class="btn-primary w-100 mb-2 auth-submit-btn">
+                        <span>Concluir Cadastro</span>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                            <polyline points="12 5 19 12 12 19"></polyline>
+                        </svg>
+                    </button>
+                </div>
             </form>
 
-            <div class="auth-footer">
-                Já possui acesso? <a href="{{ url_for('auth.login') }}">Fazer Login</a>
+            <div class="auth-footer" data-auth-stagger>
+                <div>Já possui acesso? <a href="{{ url_for('auth.login') }}">Fazer Login</a></div>
+                <a href="{{ url_for('main.landing') }}" class="auth-back-home">&larr; Voltar para a página inicial</a>
             </div>
         </div>
     </div>
 </div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer crossorigin="anonymous"></script>
+<script src="{{ url_for('static', filename='js/auth-3d.js') }}" defer></script>
 {% endblock %}

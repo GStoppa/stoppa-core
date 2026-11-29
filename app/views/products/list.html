@@ -139,7 +139,7 @@
                                                     {% endif %}
                                                 </td>
                                                 <td>{{ v.variant_name }}</td>
-                                                <td><code>{{ v.sku }}</code></td>
+                                                <td><code class="sku-chip">{{ v.sku }}</code></td>
                                                 <td>{{ v.barcode or '—' }}</td>
                                                 {% if session.get('user_role') in ['owner', 'manager'] %}
                                                     <td>{{ v.cost_price | currency }}</td>

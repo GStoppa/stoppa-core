@@ -159,6 +159,94 @@ def inicializar_banco():
             );
         """)
 
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS channel_connections (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                store_id INTEGER NOT NULL REFERENCES stores(id) ON DELETE CASCADE,
+                channel TEXT NOT NULL CHECK(channel IN ('aliexpress', 'amazon', 'mercadolivre', 'shein', 'shopee', 'tiktok')),
+                mode TEXT NOT NULL DEFAULT 'sandbox' CHECK(mode IN ('sandbox', 'live')),
+                status TEXT NOT NULL DEFAULT 'disconnected' CHECK(status IN ('disconnected', 'connected', 'error', 'token_expired')),
+                seller_external_id TEXT,
+                encrypted_access_token TEXT,
+                encrypted_refresh_token TEXT,
+                encrypted_api_secret TEXT,
+                token_expires_at TEXT,
+                auto_sync_stock INTEGER NOT NULL DEFAULT 1 CHECK(auto_sync_stock IN (0, 1)),
+                sandbox_fail_rate REAL NOT NULL DEFAULT 0.0,
+                sandbox_latency_ms INTEGER NOT NULL DEFAULT 45,
+                last_sync_at TEXT,
+                last_reconciled_at TEXT,
+                last_error TEXT,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                UNIQUE(store_id, channel)
+            );
+        """)
+
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS channel_listings (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                store_id INTEGER NOT NULL REFERENCES stores(id) ON DELETE CASCADE,
+                variant_id INTEGER NOT NULL REFERENCES product_variants(id) ON DELETE CASCADE,
+                channel TEXT NOT NULL CHECK(channel IN ('aliexpress', 'amazon', 'mercadolivre', 'shein', 'shopee', 'tiktok')),
+                external_item_id TEXT NOT NULL,
+                external_variation_id TEXT,
+                external_sku TEXT,
+                price_override REAL,
+                stock_buffer INTEGER NOT NULL DEFAULT 0 CHECK(stock_buffer >= 0),
+                is_active INTEGER NOT NULL DEFAULT 1 CHECK(is_active IN (0, 1)),
+                sync_status TEXT NOT NULL DEFAULT 'pending' CHECK(sync_status IN ('pending', 'synced', 'error', 'paused')),
+                last_pushed_stock INTEGER,
+                remote_stock_snapshot INTEGER,
+                drift_detected INTEGER NOT NULL DEFAULT 0 CHECK(drift_detected IN (0, 1)),
+                last_synced_at TEXT,
+                last_error TEXT,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                UNIQUE(store_id, variant_id, channel)
+            );
+        """)
+
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS sync_jobs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                store_id INTEGER NOT NULL REFERENCES stores(id) ON DELETE CASCADE,
+                variant_id INTEGER NOT NULL REFERENCES product_variants(id) ON DELETE CASCADE,
+                listing_id INTEGER REFERENCES channel_listings(id) ON DELETE CASCADE,
+                channel TEXT NOT NULL CHECK(channel IN ('aliexpress', 'amazon', 'mercadolivre', 'shein', 'shopee', 'tiktok')),
+                job_type TEXT NOT NULL DEFAULT 'stock_push' CHECK(job_type IN ('stock_push', 'price_push')),
+                target_stock INTEGER,
+                target_price REAL,
+                trigger_source TEXT,
+                status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'processing', 'success', 'failed', 'dead_letter')),
+                coalesced_count INTEGER NOT NULL DEFAULT 0,
+                attempts INTEGER NOT NULL DEFAULT 0,
+                max_attempts INTEGER NOT NULL DEFAULT 3,
+                next_retry_at TEXT,
+                last_error TEXT,
+                latency_ms INTEGER,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            );
+        """)
+
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS sync_logs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                store_id INTEGER NOT NULL REFERENCES stores(id) ON DELETE CASCADE,
+                job_id INTEGER REFERENCES sync_jobs(id) ON DELETE SET NULL,
+                variant_id INTEGER REFERENCES product_variants(id) ON DELETE SET NULL,
+                channel TEXT NOT NULL,
+                event_type TEXT NOT NULL,
+                direction TEXT NOT NULL DEFAULT 'outbound' CHECK(direction IN ('inbound', 'outbound', 'internal')),
+                status TEXT NOT NULL CHECK(status IN ('success', 'error', 'warning', 'skipped')),
+                message TEXT NOT NULL,
+                payload_summary TEXT,
+                latency_ms INTEGER DEFAULT 0,
+                created_at TEXT NOT NULL
+            );
+        """)
+
         migracoes = {
             "stores": {
                 "document": "TEXT",
@@ -234,6 +322,17 @@ def inicializar_banco():
         cursor.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_unique_ext ON orders(store_id, channel, external_order_id);")
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_order_items_order ON order_items(order_id);")
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_order_items_variant ON order_items(variant_id);")
+        cursor.execute("CREATE INDEX IF NOT EXISTS idx_channel_conn_store ON channel_connections(store_id);")
+        cursor.execute("CREATE INDEX IF NOT EXISTS idx_channel_listings_store ON channel_listings(store_id, channel);")
+        cursor.execute("CREATE INDEX IF NOT EXISTS idx_channel_listings_variant ON channel_listings(variant_id);")
+        cursor.execute("CREATE INDEX IF NOT EXISTS idx_channel_listings_drift ON channel_listings(store_id, drift_detected);")
+        cursor.execute("CREATE INDEX IF NOT EXISTS idx_sync_jobs_store_status ON sync_jobs(store_id, status, next_retry_at);")
+        cursor.execute("CREATE INDEX IF NOT EXISTS idx_sync_jobs_variant ON sync_jobs(variant_id);")
+        cursor.execute(
+            "CREATE UNIQUE INDEX IF NOT EXISTS idx_sync_jobs_coalesce_pending "
+            "ON sync_jobs(store_id, variant_id, channel, job_type) WHERE status = 'pending';"
+        )
+        cursor.execute("CREATE INDEX IF NOT EXISTS idx_sync_logs_store_created ON sync_logs(store_id, id DESC);")
 
         _criar_indice_unico_seguro(
             cursor,

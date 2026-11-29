@@ -44,3 +44,6 @@ class Config:
 
     # Proteção CSRF estrita ativa globalmente para formulários POST
     CSRF_ENABLED = True
+
+    # Despacho imediato da fila de sincronização multicanal após commits de estoque
+    SYNC_AUTO_DISPATCH = True

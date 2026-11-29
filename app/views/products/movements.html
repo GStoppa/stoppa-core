@@ -8,7 +8,7 @@
         <div class="page-header-actions mb-0">
             <div>
                 <h2>Movimentar Estoque Manualmente</h2>
-                <p class="m-0">Variação: <strong>{{ variant.display_name }}</strong> (SKU: <code>{{ variant.sku }}</code>) | Saldo Atual: <strong>{{ variant.stock_quantity }} un</strong></p>
+                <p class="m-0">Variação: <strong>{{ variant.display_name }}</strong> (SKU: <code class="sku-chip">{{ variant.sku }}</code>) | Saldo Atual: <strong>{{ variant.stock_quantity }} un</strong></p>
             </div>
             <div class="inline-actions-right">
                 {% if session.get('user_role') in ['owner', 'manager'] %}
@@ -96,7 +96,7 @@
                         <tr>
                             <td>{{ mov.created_at | datetime_format }}</td>
                             <td><strong>{{ mov.product_name }}</strong> {% if mov.variant_name and mov.variant_name != 'Padrão' %}- {{ mov.variant_name }}{% endif %}</td>
-                            <td><code>{{ mov.variant_sku }}</code></td>
+                            <td><code class="sku-chip">{{ mov.variant_sku }}</code></td>
                             <td class="text-center">
                                 {% if mov.movement_type == 'entrada' %}
                                     <span class="badge badge-success">Entrada</span>

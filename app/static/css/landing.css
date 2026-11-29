@@ -683,6 +683,83 @@ html.lenis body {
     max-height: 370px;
     border-radius: var(--sc-radius-md);
     overflow: hidden;
+    touch-action: pan-y;
+    user-select: none;
+    cursor: grab;
+}
+
+.sc-3d-viewport:active {
+    cursor: grabbing;
+}
+
+.sc-3d-tooltip {
+    pointer-events: none;
+    position: absolute;
+    z-index: 4;
+    transform: translate(-50%, -135%);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.42rem;
+    padding: 0.34rem 0.68rem;
+    border-radius: 999px;
+    font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    color: #f8fafc;
+    background: rgba(15, 23, 42, 0.88);
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 10px 26px rgba(2, 6, 23, 0.36);
+    transition: left 0.08s ease-out, top 0.08s ease-out;
+}
+
+.sc-3d-tooltip[hidden] {
+    display: none;
+}
+
+.sc-3d-tooltip::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #10b981;
+    box-shadow: 0 0 8px rgba(16, 185, 129, 0.9);
+    flex-shrink: 0;
+}
+
+[data-theme="light"] .sc-3d-tooltip {
+    color: #0f172a;
+    background: rgba(255, 255, 255, 0.92);
+    border-color: rgba(15, 23, 42, 0.14);
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12);
+}
+
+.sc-3d-drag-hint {
+    pointer-events: none;
+    position: absolute;
+    right: 0.75rem;
+    bottom: 0.75rem;
+    z-index: 3;
+    padding: 0.24rem 0.58rem;
+    border-radius: 999px;
+    font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+    font-size: 0.64rem;
+    letter-spacing: 0.03em;
+    color: rgba(226, 232, 240, 0.88);
+    background: rgba(15, 23, 42, 0.56);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    opacity: 0.68;
+}
+
+[data-theme="light"] .sc-3d-drag-hint {
+    color: #475569;
+    background: rgba(255, 255, 255, 0.78);
+    border-color: rgba(15, 23, 42, 0.12);
 }
 
 #hero-3d-canvas {
@@ -2180,6 +2257,13 @@ html.lenis body {
         var(--sc-bg-alt);
     border: 1px solid var(--sc-border);
     overflow: hidden;
+    touch-action: pan-y;
+    user-select: none;
+    cursor: grab;
+}
+
+.sc-shield-3d-viewport:active {
+    cursor: grabbing;
 }
 
 #shield-3d-canvas {
@@ -2220,6 +2304,13 @@ html.lenis body {
     height: clamp(200px, 26vw, 275px);
     border-radius: var(--sc-radius-md);
     overflow: hidden;
+    touch-action: pan-y;
+    user-select: none;
+    cursor: grab;
+}
+
+.sc-steps-3d-viewport:active {
+    cursor: grabbing;
 }
 
 #steps-3d-canvas {
@@ -2679,7 +2770,8 @@ html:not(.has-gsap-scroll) .reveal-item.is-visible {
 
     .sc-reel-metric-pill,
     .sc-shield-3d-labels span:first-child,
-    .sc-shield-3d-labels span:last-child {
+    .sc-shield-3d-labels span:last-child,
+    .sc-3d-drag-hint {
         display: none;
     }
 

@@ -26,31 +26,39 @@
 .filter-input {
     flex: 2 1 240px;
     min-width: 0;
-    padding: 0.65rem 0.9rem !important;
+    padding: 0.68rem 0.95rem !important;
     background-color: var(--bg-card) !important;
     color: var(--text-main) !important;
     border: 1px solid var(--border-color) !important;
-    border-radius: var(--radius-md) !important;
+    border-radius: 11px !important;
     font-size: 0.875rem !important;
+    transition: border-color 0.22s var(--ease-out-expo), box-shadow 0.22s var(--ease-out-expo) !important;
 }
 
 .filter-select {
     flex: 1 1 165px;
     min-width: 0;
-    padding: 0.65rem 0.9rem !important;
+    padding: 0.68rem 0.95rem !important;
     background-color: var(--bg-card) !important;
     color: var(--text-main) !important;
     border: 1px solid var(--border-color) !important;
-    border-radius: var(--radius-md) !important;
+    border-radius: 11px !important;
     font-size: 0.875rem !important;
     cursor: pointer;
+    transition: border-color 0.22s var(--ease-out-expo), box-shadow 0.22s var(--ease-out-expo) !important;
+}
+
+.filter-input:focus,
+.filter-select:focus {
+    border-color: var(--brand-primary) !important;
+    box-shadow: 0 0 0 3.5px rgba(249, 115, 22, 0.14) !important;
 }
 
 .btn-small {
-    padding: 0.6rem 0.95rem;
-    font-size: 0.825rem;
+    padding: 0.6rem 1.05rem;
+    font-size: 0.82rem;
     font-weight: 600;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-full);
     border: 1px solid var(--border-color);
     background-color: var(--bg-surface-hover);
     color: var(--text-muted);
@@ -61,12 +69,21 @@
     gap: 0.4rem;
     cursor: pointer;
     white-space: nowrap;
-    transition: all 0.15s ease;
+    transition:
+        color 0.2s ease,
+        border-color 0.22s var(--ease-out-expo),
+        background-color 0.2s ease,
+        transform 0.22s var(--ease-out-expo);
 }
 
 .btn-small:hover {
     color: var(--text-main);
     border-color: var(--border-hover);
+    transform: translateY(-1px);
+}
+
+.btn-small:active {
+    transform: scale(0.975);
 }
 
 /* --------------------------------------------------------------------------
@@ -120,10 +137,11 @@
 .data-table thead th {
     background-color: var(--table-header);
     color: var(--text-muted);
+    font-family: var(--font-mono);
     font-weight: 600;
-    font-size: 0.74rem;
+    font-size: 0.69rem;
     text-transform: uppercase;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.065em;
     padding: 1rem 1rem 0.95rem;
     border-bottom: 1px solid var(--border-color);
     text-align: left;
@@ -135,6 +153,7 @@
     border-bottom: 1px solid var(--border-color);
     color: var(--text-main);
     vertical-align: middle;
+    transition: background-color 0.2s ease;
 }
 
 .data-table tbody tr:last-child td {
@@ -147,7 +166,6 @@
 
 .data-table tbody tr.accordion-row {
     cursor: pointer;
-    transition: background-color 0.15s ease;
 }
 
 .data-table tbody tr.accordion-row:hover td {
@@ -165,20 +183,20 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 24px;
-    height: 24px;
+    width: 26px;
+    height: 26px;
     border-radius: var(--radius-sm);
     color: var(--text-muted);
     background-color: var(--bg-card-subtle);
     border: 1px solid var(--border-color);
-    transition: transform 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+    transition: transform 0.28s var(--ease-spring), background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
 }
 
 .chevron-icon.is-expanded {
     transform: rotate(90deg);
     background-color: var(--brand-subtle);
     color: var(--brand-primary);
-    border-color: rgba(249, 115, 22, 0.3);
+    border-color: rgba(249, 115, 22, 0.35);
 }
 
 /* --------------------------------------------------------------------------
@@ -192,10 +210,22 @@
     display: table-row;
 }
 
-.variant-subrow > td {
+@keyframes subrowFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.variant-subrow.is-open > td {
     background-color: var(--bg-card-subtle) !important;
     border-bottom: 1px solid var(--border-color);
     padding: 1rem 1.25rem 1.35rem 2.25rem !important;
+    animation: subrowFadeIn 0.26s var(--ease-out-expo);
 }
 
 .variant-table {
@@ -237,14 +267,20 @@
 }
 
 .variant-thumb {
-    width: 36px;
-    height: 36px;
-    border-radius: var(--radius-sm);
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
     object-fit: cover;
     border: 1px solid var(--border-color);
     background-color: var(--bg-main);
     display: block;
     flex-shrink: 0;
+    transition: transform 0.28s var(--ease-out-expo), border-color 0.2s ease;
+}
+
+.variant-thumb:hover {
+    transform: scale(1.08);
+    border-color: var(--brand-primary);
 }
 
 /* --------------------------------------------------------------------------
@@ -261,14 +297,20 @@
     display: inline-flex;
     align-items: stretch;
     height: 36px;
-    width: 88px;
-    min-width: 88px;
+    width: 90px;
+    min-width: 90px;
     border: 1px solid var(--border-color);
-    border-radius: var(--radius-sm);
+    border-radius: 10px;
     background-color: var(--bg-card);
     overflow: hidden;
     position: relative;
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    transition: border-color 0.22s var(--ease-out-expo), box-shadow 0.22s var(--ease-out-expo), transform 0.2s var(--ease-spring);
+}
+
+.stepper-widget.is-bumped {
+    border-color: var(--brand-primary);
+    box-shadow: 0 0 0 3px var(--brand-subtle);
+    transform: scale(1.025);
 }
 
 .stepper-widget:focus-within {
@@ -492,13 +534,16 @@
 .page-link {
     padding: 0.4rem 0.78rem;
     border: 1px solid var(--border-color);
-    border-radius: var(--radius-md);
+    border-radius: 10px;
     background-color: var(--bg-card);
     color: var(--text-main);
     font-size: 0.84rem;
     font-weight: 500;
     text-decoration: none;
-    transition: all 0.15s ease;
+    transition:
+        background-color 0.2s ease,
+        border-color 0.22s var(--ease-out-expo),
+        transform 0.2s var(--ease-out-expo);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -509,14 +554,15 @@
 .page-link:hover {
     background-color: var(--bg-surface-hover);
     border-color: var(--border-hover);
+    transform: translateY(-1px);
 }
 
 .page-link.is-active {
-    background-color: var(--brand-primary);
-    border-color: var(--brand-primary);
+    background: linear-gradient(135deg, #F97316 0%, #EA580C 100%);
+    border-color: transparent;
     color: #ffffff;
     font-weight: 700;
-    box-shadow: 0 2px 8px var(--brand-glow);
+    box-shadow: 0 4px 14px -4px rgba(249, 115, 22, 0.5);
 }
 
 .page-link.is-disabled {
@@ -632,14 +678,18 @@
     align-items: center;
     justify-content: center;
     gap: 0.45rem;
-    padding: 0.75rem 0.5rem;
+    padding: 0.8rem 0.55rem;
     border-radius: var(--radius-md);
     background-color: var(--bg-card-subtle);
     border: 1px solid var(--border-color);
     cursor: pointer;
     text-align: center;
     margin-bottom: 0 !important;
-    transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease, transform 0.15s ease;
+    transition:
+        border-color 0.22s var(--ease-out-expo),
+        background-color 0.22s ease,
+        box-shadow 0.22s var(--ease-out-expo),
+        transform 0.22s var(--ease-out-expo);
 }
 
 .sim-channel-card input[type="radio"] {
@@ -651,7 +701,7 @@
 .sim-channel-card:hover {
     border-color: var(--border-hover);
     background-color: var(--bg-surface-hover);
-    transform: translateY(-1px);
+    transform: translateY(-2px);
 }
 
 .sim-channel-card.is-selected,
@@ -662,13 +712,18 @@
 }
 
 .sim-channel-icon {
-    width: 34px;
-    height: 34px;
-    border-radius: var(--radius-sm);
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
+    transition: transform 0.28s var(--ease-spring);
+}
+
+.sim-channel-card:hover .sim-channel-icon {
+    transform: scale(1.1) rotate(-3deg);
 }
 
 .channel-icon-shopee       { background-color: rgba(249, 115, 22, 0.14); color: #F97316; border: 1px solid rgba(249, 115, 22, 0.3); }
@@ -809,14 +864,14 @@
 }
 
 .webhook-code-block {
-    background-color: #0B1120;
+    background-color: #070B14;
     color: #E2E8F0;
     border: 1px solid var(--border-color);
     border-radius: var(--radius-md);
     padding: 0.95rem 1rem;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    font-size: 0.76rem;
-    line-height: 1.5;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 1.55;
     overflow-x: auto;
     max-height: 300px;
     margin: 0;
@@ -849,6 +904,7 @@
 
 /* Pills de Canal na Tabela de Pedidos */
 .order-code-chip {
+    font-family: var(--font-mono);
     font-weight: 700;
     color: var(--text-main);
 }

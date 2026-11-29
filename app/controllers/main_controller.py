@@ -1,6 +1,8 @@
-from flask import Blueprint, render_template, session, redirect, url_for
+from flask import Blueprint, render_template, session, redirect, url_for, request, jsonify
 from app.middlewares.auth_middleware import login_required
 from app.models.product_model import Product
+from app.models.channel_connection_model import ORDERED_CHANNELS
+from app.services.analytics_service import AnalyticsService
 
 main_bp = Blueprint("main", __name__)
 
@@ -23,36 +25,50 @@ def welcome():
     store_id = session.get("store_id")
     is_gestor = session.get("user_role") in ("owner", "manager")
 
-    metricas = Product.obter_metricas_dashboard(store_id)
-    produtos_criticos = Product.listar_produtos_criticos(store_id)
+    days = request.args.get("days", 30, type=int)
+    channel = request.args.get("channel", "all")
 
-    margem_geral = 0.0
-    if metricas["valor_estoque"] > 0:
-        margem_geral = round(
-            ((metricas["valor_estoque"] - metricas["custo_estoque"]) / metricas["valor_estoque"]) * 100,
-            2,
-        )
+    analytics = AnalyticsService.obter_painel_completo(
+        store_id=store_id,
+        days=days,
+        channel=channel,
+        is_gestor=is_gestor,
+    )
+    metricas = analytics["summary"]
+    produtos_criticos = Product.listar_produtos_criticos(store_id, limite=8)
 
-    # Loja sem patrimônio não deve acionar alerta de prejuízo
-    margem_negativa = metricas["valor_estoque"] > 0 and margem_geral <= 0
+    margem_geral = metricas["margem_geral"]
+    margem_negativa = is_gestor and metricas["valor_estoque"] > 0 and margem_geral <= 0
     estoque_100_em_dia = metricas["baixo_estoque"] == 0 and metricas["esgotados"] == 0
-
-    # Defesa em profundidade RBAC: remove métricas financeiras sensíveis do contexto do operador
-    if not is_gestor:
-        metricas["valor_estoque"] = 0.0
-        metricas["custo_estoque"] = 0.0
-        metricas["lucro_projetado"] = 0.0
-        margem_geral = 0.0
-        margem_negativa = False
 
     return render_template(
         "main/welcome.html",
         metricas=metricas,
+        analytics=analytics,
+        ordered_channels=ORDERED_CHANNELS,
         produtos_criticos=produtos_criticos,
         margem_geral=margem_geral,
         margem_negativa=margem_negativa,
         estoque_100_em_dia=estoque_100_em_dia,
     )
+
+
+@main_bp.route("/api/dashboard/metrics")
+@login_required
+def dashboard_metrics_api():
+    store_id = session.get("store_id")
+    is_gestor = session.get("user_role") in ("owner", "manager")
+
+    days = request.args.get("days", 30, type=int)
+    channel = request.args.get("channel", "all")
+
+    analytics = AnalyticsService.obter_painel_completo(
+        store_id=store_id,
+        days=days,
+        channel=channel,
+        is_gestor=is_gestor,
+    )
+    return jsonify({"ok": True, "data": analytics})
 
 
 @main_bp.route("/dashboard")

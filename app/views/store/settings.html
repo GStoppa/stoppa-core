@@ -4,12 +4,13 @@
 {% block page_title %}Configurações da Loja{% endblock %}
 
 {% block content %}
-<div class="form-container-sm">
+<div class="form-container-md">
     <form method="POST" enctype="multipart/form-data" action="{{ url_for('store.settings') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        
+
         <!-- Bloco 1: Dados Cadastrais da Empresa -->
         <div class="content-box mb-3">
+            <span class="overview-eyebrow">Identidade da Operação</span>
             <h2>Dados da Empresa</h2>
             <p class="text-muted mb-2">Identificação fiscal, contato e identidade visual da loja.</p>
 
@@ -36,7 +37,7 @@
 
             <div class="form-group mb-1">
                 <label for="logo">Logotipo da Loja (Máx 2MB)</label>
-                
+
                 <div class="mt-1">
                     <div class="simple-preview-container mb-2">
                         <div class="simple-preview-thumb" id="logo-preview-box">
@@ -52,7 +53,7 @@
                                 </span>
                             {% endif %}
                         </div>
-                        <span class="text-muted" style="font-size: 0.8rem;">
+                        <span class="text-muted" style="font-size: 0.82rem;">
                             {% if store and store.logo_url %}Logotipo ativo atual{% else %}Nenhum logotipo enviado ainda{% endif %}
                         </span>
                     </div>
@@ -62,13 +63,14 @@
             </div>
         </div>
 
-        <!-- Bloco 2: Canais de Venda e Integrações de API -->
+        <!-- Bloco 2: Canais de Venda e Integrações em Ordem Alfabética -->
         <div class="content-box mb-3">
             <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem;">
                 <div>
-                    <h2>Canais de Venda Conectados (APIs)</h2>
-                    <p class="text-muted" style="font-size: 0.8rem; margin-top: 0.25rem;">
-                        Identificadores dos barramentos de sincronização em tempo real de produtos, estoque e pedidos.
+                    <span class="overview-eyebrow">Conexões Multicanal</span>
+                    <h2>Canais de Venda Conectados</h2>
+                    <p class="text-muted" style="font-size: 0.84rem; margin-top: 0.25rem;">
+                        Identificadores para sincronização em tempo real de produtos, saldo físico e pedidos.
                     </p>
                 </div>
                 <div>
@@ -95,7 +97,7 @@
                             </span>
                             <div>
                                 <strong class="channel-name">AliExpress</strong>
-                                <span class="channel-desc">AliExpress Open Platform API</span>
+                                <span class="channel-desc">Sincronização de pedidos e saldo</span>
                             </div>
                         </div>
                         <span class="badge-status {% if store and store.aliexpress_seller_id %}sync{% else %}warning{% endif %}">
@@ -103,7 +105,7 @@
                         </span>
                     </div>
                     <div class="form-group mb-0">
-                        <label for="aliexpress_seller_id" style="font-size: 0.78rem;">Seller ID / Store ID (AliExpress)</label>
+                        <label for="aliexpress_seller_id" style="font-size: 0.78rem;">Identificador da Loja (AliExpress)</label>
                         <input type="text" id="aliexpress_seller_id" name="aliexpress_seller_id" value="{{ store.aliexpress_seller_id if store and store.aliexpress_seller_id else '' }}" class="form-control" placeholder="Ex: AE_STORE_88320">
                     </div>
                 </div>
@@ -117,7 +119,7 @@
                             </span>
                             <div>
                                 <strong class="channel-name">Amazon</strong>
-                                <span class="channel-desc">Amazon Selling Partner API (SP-API)</span>
+                                <span class="channel-desc">Sincronização de pedidos e saldo</span>
                             </div>
                         </div>
                         <span class="badge-status {% if store and store.amazon_seller_id %}sync{% else %}warning{% endif %}">
@@ -125,7 +127,7 @@
                         </span>
                     </div>
                     <div class="form-group mb-0">
-                        <label for="amazon_seller_id" style="font-size: 0.78rem;">Merchant Token / Seller ID (Amazon)</label>
+                        <label for="amazon_seller_id" style="font-size: 0.78rem;">Identificador da Loja (Amazon)</label>
                         <input type="text" id="amazon_seller_id" name="amazon_seller_id" value="{{ store.amazon_seller_id if store and store.amazon_seller_id else '' }}" class="form-control" placeholder="Ex: A2EUQ1WTGCTBG2">
                     </div>
                 </div>
@@ -139,7 +141,7 @@
                             </span>
                             <div>
                                 <strong class="channel-name">Mercado Livre</strong>
-                                <span class="channel-desc">Mercado Pago & Envios API v2</span>
+                                <span class="channel-desc">Sincronização de pedidos e saldo</span>
                             </div>
                         </div>
                         <span class="badge-status {% if store and store.ml_user_id %}sync{% else %}warning{% endif %}">
@@ -147,7 +149,7 @@
                         </span>
                     </div>
                     <div class="form-group mb-0">
-                        <label for="ml_user_id" style="font-size: 0.78rem;">User ID / Seller ID (Mercado Livre)</label>
+                        <label for="ml_user_id" style="font-size: 0.78rem;">Identificador da Conta (Mercado Livre)</label>
                         <input type="text" id="ml_user_id" name="ml_user_id" value="{{ store.ml_user_id if store and store.ml_user_id else '' }}" class="form-control" placeholder="Ex: 987654321">
                     </div>
                 </div>
@@ -161,7 +163,7 @@
                             </span>
                             <div>
                                 <strong class="channel-name">Shein</strong>
-                                <span class="channel-desc">Shein Open Platform API</span>
+                                <span class="channel-desc">Sincronização de pedidos e saldo</span>
                             </div>
                         </div>
                         <span class="badge-status {% if store and store.shein_seller_id %}sync{% else %}warning{% endif %}">
@@ -169,7 +171,7 @@
                         </span>
                     </div>
                     <div class="form-group mb-0">
-                        <label for="shein_seller_id" style="font-size: 0.78rem;">Supplier / Merchant ID (Shein)</label>
+                        <label for="shein_seller_id" style="font-size: 0.78rem;">Identificador da Loja (Shein)</label>
                         <input type="text" id="shein_seller_id" name="shein_seller_id" value="{{ store.shein_seller_id if store and store.shein_seller_id else '' }}" class="form-control" placeholder="Ex: SHN_SUP_90412">
                     </div>
                 </div>
@@ -183,7 +185,7 @@
                             </span>
                             <div>
                                 <strong class="channel-name">Shopee</strong>
-                                <span class="channel-desc">Shopee Open Platform API</span>
+                                <span class="channel-desc">Sincronização de pedidos e saldo</span>
                             </div>
                         </div>
                         <span class="badge-status {% if store and store.shopee_shop_id %}sync{% else %}warning{% endif %}">
@@ -191,7 +193,7 @@
                         </span>
                     </div>
                     <div class="form-group mb-0">
-                        <label for="shopee_shop_id" style="font-size: 0.78rem;">Shop ID da Shopee</label>
+                        <label for="shopee_shop_id" style="font-size: 0.78rem;">Identificador da Loja (Shopee)</label>
                         <input type="text" id="shopee_shop_id" name="shopee_shop_id" value="{{ store.shopee_shop_id if store else '' }}" class="form-control" placeholder="Ex: 123456789">
                     </div>
                 </div>
@@ -205,7 +207,7 @@
                             </span>
                             <div>
                                 <strong class="channel-name">TikTok Shop</strong>
-                                <span class="channel-desc">TikTok Shop Partner API</span>
+                                <span class="channel-desc">Sincronização de pedidos e saldo</span>
                             </div>
                         </div>
                         <span class="badge-status {% if store and store.tiktok_shop_id %}sync{% else %}warning{% endif %}">
@@ -213,7 +215,7 @@
                         </span>
                     </div>
                     <div class="form-group mb-0">
-                        <label for="tiktok_shop_id" style="font-size: 0.78rem;">Shop Code / ID (TikTok Shop)</label>
+                        <label for="tiktok_shop_id" style="font-size: 0.78rem;">Identificador da Loja (TikTok Shop)</label>
                         <input type="text" id="tiktok_shop_id" name="tiktok_shop_id" value="{{ store.tiktok_shop_id if store and store.tiktok_shop_id else '' }}" class="form-control" placeholder="Ex: TTS_BR_45892">
                     </div>
                 </div>
@@ -225,9 +227,10 @@
 
     <!-- Bloco 3: Chave Secreta de Autenticação de Webhooks -->
     <div class="content-box mt-2">
-        <h2>Segurança de Webhooks (X-Webhook-Secret)</h2>
+        <span class="overview-eyebrow">Segurança de Integração</span>
+        <h2>Chave Secreta de Webhooks (X-Webhook-Secret)</h2>
         <p class="text-muted mb-2">
-            Envie esta chave no cabeçalho HTTP <code>X-Webhook-Secret</code> em toda chamada externa para <code>POST /orders/webhook/&lt;canal&gt;</code>.
+            Envie esta chave no cabeçalho HTTP <code class="sku-chip">X-Webhook-Secret</code> em toda chamada externa para <code class="sku-chip">POST /orders/webhook/&lt;canal&gt;</code>.
         </p>
 
         <div class="webhook-secret-row">

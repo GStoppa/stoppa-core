@@ -1,27 +1,28 @@
 {% extends 'layouts/base.html' %}
-{% block title %}Acesso Não Autorizado (403){% endblock %}
+{% block title %}Acesso Não Autorizado (403) - Stoppa Core{% endblock %}
 
 {% block body %}
 <div class="auth-page">
     <div class="auth-container" style="max-width: 520px;">
-        <div class="auth-card text-center" style="padding: 2.75rem 2rem;">
-            <div class="error-icon-badge error-badge-danger">
-                <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <div class="auth-card auth-card-solo text-center">
+            <div class="error-icon-badge error-badge-danger" aria-hidden="true">
+                <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                     <rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect>
                     <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
                 </svg>
             </div>
-            <h1 style="font-size: 1.75rem; margin-bottom: 0.5rem; color: var(--text-main);">Acesso Não Autorizado</h1>
-            <p class="text-muted" style="margin-bottom: 1.75rem; line-height: 1.5; font-size: 0.95rem;">
-                Você não possui permissão para acessar esta página ou realizar esta operação. 
-                Esta funcionalidade é restrita a usuários com perfil de Gerente ou Proprietário.
+            <div class="error-code-display">403</div>
+            <h1 class="auth-title">Acesso Não Autorizado</h1>
+            <p class="error-desc">
+                Você não possui permissão para acessar esta tela ou realizar esta ação.
+                Esta funcionalidade é restrita a perfis de Gerente ou Proprietário.
             </p>
-            
-            <div style="display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap;">
-                <button type="button" id="btn-history-back" class="btn-secondary" style="padding: 0.75rem 1.25rem;">
-                    ← Voltar
+
+            <div class="auth-actions-row">
+                <button type="button" id="btn-history-back" class="btn-secondary">
+                    &larr; Voltar
                 </button>
-                <a href="{{ url_for('main.welcome') }}" class="btn-primary" style="padding: 0.75rem 1.25rem; text-decoration: none; display: inline-flex; align-items: center;">
+                <a href="{{ url_for('main.welcome') }}" class="btn-primary">
                     Ir para o Dashboard
                 </a>
             </div>

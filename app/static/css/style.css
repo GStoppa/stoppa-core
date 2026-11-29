@@ -1,15 +1,24 @@
 /* ==========================================================================
-   1. STOPPA CORE - DESIGN SYSTEM & COLOR TOKENS
+   1. STOPPA CORE - DESIGN SYSTEM & COLOR TOKENS (UNIFICADO COM LANDING)
    ========================================================================== */
 
 :root {
+    /* Tipografia Unificada */
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --font-display: 'Space Grotesk', 'Inter', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+    /* Curvas de Micro-Animações */
+    --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
     /* Identidade Oficial Stoppa Core (Laranja Núcleo) */
     --brand-primary: #F97316;
     --brand-primary-hover: #EA580C;
     --brand-primary-light: #FFEDD5;
     --brand-primary-glow: rgba(249, 115, 22, 0.25);
-    --brand-dark: #0F172A;
-    --brand-dark-surface: #1E293B;
+    --brand-dark: #070B14;
+    --brand-dark-surface: #0F172A;
 
     /* Aliases semânticos */
     --primary: var(--brand-primary);
@@ -19,13 +28,13 @@
 
     /* Cores de Estado e Sincronização Multicanal */
     --success: #10B981;
-    --success-bg: rgba(16, 185, 129, 0.15);
+    --success-bg: rgba(16, 185, 129, 0.14);
     --danger: #EF4444;
-    --danger-bg: rgba(239, 68, 68, 0.15);
+    --danger-bg: rgba(239, 68, 68, 0.14);
     --warning: #F59E0B;
-    --warning-bg: rgba(245, 158, 11, 0.15);
+    --warning-bg: rgba(245, 158, 11, 0.14);
     --info: #3B82F6;
-    --info-bg: rgba(59, 130, 246, 0.15);
+    --info-bg: rgba(59, 130, 246, 0.14);
 
     /* Badges de Status de Conexão */
     --status-sync-bg: #ECFDF5;
@@ -41,13 +50,13 @@
     --status-danger-dot: #EF4444;
 
     /* Dimensões Estruturais */
-    --sidebar-width: 260px;
-    --navbar-height: 64px;
+    --sidebar-width: 264px;
+    --navbar-height: 66px;
 
-    /* Curvaturas */
-    --radius-sm: 6px;
-    --radius-md: 10px;
-    --radius-lg: 14px;
+    /* Curvaturas Modernas */
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 18px;
     --radius-full: 9999px;
 }
 
@@ -55,30 +64,30 @@
 :root[data-theme="dark"],
 html[data-theme="dark"],
 :root {
-    --bg-main: #0F172A;
-    --bg-body: #0F172A;
-    --bg-surface: #1E293B;
-    --bg-card: #1E293B;
-    --bg-card-subtle: #162032;
-    --bg-surface-hover: #27354A;
-    --table-hover: rgba(39, 53, 74, 0.65);
+    --bg-main: #070B14;
+    --bg-body: #070B14;
+    --bg-surface: #0F172A;
+    --bg-card: #0F172A;
+    --bg-card-subtle: #131D31;
+    --bg-surface-hover: #19263E;
+    --table-hover: rgba(25, 38, 62, 0.7);
     --secondary: rgba(148, 163, 184, 0.14);
     --sidebar-bg: #0B1120;
-    --navbar-bg: rgba(15, 23, 42, 0.95);
-    --table-header: #162032;
+    --navbar-bg: rgba(11, 17, 32, 0.82);
+    --table-header: #0B1120;
 
-    --border-color: #334155;
-    --border-hover: #475569;
-    --border-subtle: #334155;
+    --border-color: rgba(148, 163, 184, 0.14);
+    --border-hover: rgba(249, 115, 22, 0.38);
+    --border-subtle: rgba(148, 163, 184, 0.09);
 
     --text-main: #F8FAFC;
     --text-primary: #F8FAFC;
     --text-secondary: #94A3B8;
     --text-muted: #94A3B8;
 
-    --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.35);
-    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.45);
-    --shadow-lg: 0 20px 45px -12px rgba(0, 0, 0, 0.55);
+    --shadow-sm: 0 4px 16px -6px rgba(0, 0, 0, 0.38);
+    --shadow-md: 0 14px 34px -12px rgba(0, 0, 0, 0.48);
+    --shadow-lg: 0 24px 56px -16px rgba(0, 0, 0, 0.6);
 }
 
 /* TEMA CLARO */
@@ -92,21 +101,21 @@ html[data-theme="dark"],
     --table-hover: #F8FAFC;
     --secondary: #F1F5F9;
     --sidebar-bg: #FFFFFF;
-    --navbar-bg: rgba(255, 255, 255, 0.95);
+    --navbar-bg: rgba(255, 255, 255, 0.88);
     --table-header: #F1F5F9;
 
-    --border-color: #E2E8F0;
-    --border-hover: #CBD5E1;
-    --border-subtle: #E2E8F0;
+    --border-color: rgba(15, 23, 42, 0.1);
+    --border-hover: rgba(234, 88, 12, 0.38);
+    --border-subtle: rgba(15, 23, 42, 0.06);
 
     --text-main: #0F172A;
     --text-primary: #0F172A;
     --text-secondary: #475569;
     --text-muted: #64748B;
 
-    --shadow-sm: 0 1px 2px 0 rgba(15, 23, 42, 0.05);
-    --shadow-md: 0 4px 6px -1px rgba(15, 23, 42, 0.08);
-    --shadow-lg: 0 20px 45px -12px rgba(15, 23, 42, 0.12);
+    --shadow-sm: 0 4px 14px -6px rgba(15, 23, 42, 0.06);
+    --shadow-md: 0 14px 32px -12px rgba(15, 23, 42, 0.1);
+    --shadow-lg: 0 24px 54px -16px rgba(15, 23, 42, 0.14);
 }
 
 /* ==========================================================================
@@ -126,7 +135,7 @@ html {
 }
 
 body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: var(--font-sans);
     background-color: var(--bg-main);
     color: var(--text-main);
     line-height: 1.5;
@@ -155,6 +164,7 @@ img, svg {
     display: flex;
     min-height: 100vh;
     background-color: var(--bg-main);
+    background-image: radial-gradient(ellipse 75% 45% at 65% 0%, rgba(249, 115, 22, 0.055), transparent 65%);
 }
 
 /* Barra Lateral (Sidebar) */
@@ -175,7 +185,7 @@ img, svg {
     height: 100dvh;
     overflow-y: auto;
     overscroll-behavior: contain;
-    transition: transform 0.25s ease, background-color 0.2s ease, border-color 0.2s ease;
+    transition: transform 0.32s var(--ease-out-expo), background-color 0.25s ease, border-color 0.25s ease;
 }
 
 /* Conteúdo Principal */
@@ -189,7 +199,7 @@ img, svg {
     min-height: 100vh;
 }
 
-/* Barra Superior Fixa (Sticky Navbar com Glassmorphism) */
+/* Barra Superior Fixa (Sticky Navbar com Glassmorphism Refinado) */
 .top-navbar,
 .admin-navbar {
     position: sticky;
@@ -197,8 +207,8 @@ img, svg {
     z-index: 900;
     height: var(--navbar-height);
     background-color: var(--navbar-bg);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
     border-bottom: 1px solid var(--border-color);
     box-shadow: var(--shadow-sm);
     display: flex;
@@ -206,7 +216,7 @@ img, svg {
     justify-content: space-between;
     gap: 1rem;
     padding: 0 2rem;
-    transition: background-color 0.2s ease, border-color 0.2s ease;
+    transition: background-color 0.25s ease, border-color 0.25s ease;
 }
 
 .navbar-left {
@@ -219,9 +229,10 @@ img, svg {
 
 .page-title,
 .navbar-title {
-    font-size: 1.2rem;
+    font-family: var(--font-display);
+    font-size: clamp(1.05rem, 1.5vw, 1.28rem);
     font-weight: 700;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.025em;
     color: var(--text-main);
     white-space: nowrap;
     overflow: hidden;
@@ -245,29 +256,49 @@ img, svg {
     background-color: var(--bg-card);
     border: 1px solid var(--border-color);
     border-radius: var(--radius-lg);
-    padding: 1.5rem 1.75rem;
+    padding: 1.6rem 1.8rem;
     margin-bottom: 1.5rem;
     box-shadow: var(--shadow-sm);
     min-width: 0;
-    transition: background-color 0.2s ease, border-color 0.2s ease;
+    transition: background-color 0.25s ease, border-color 0.26s var(--ease-out-expo), box-shadow 0.26s var(--ease-out-expo);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .content-box:hover,
+    .content-panel:hover {
+        border-color: rgba(148, 163, 184, 0.24);
+    }
+
+    [data-theme="light"] .content-box:hover,
+    [data-theme="light"] .content-panel:hover {
+        border-color: rgba(15, 23, 42, 0.16);
+    }
 }
 
 .content-box.p-0 {
     padding: 0;
+    overflow: hidden;
 }
 
 .content-box h2,
 .content-panel h2 {
-    font-size: 1.125rem;
+    font-family: var(--font-display);
+    font-size: 1.15rem;
     font-weight: 700;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.02em;
     margin-bottom: 0.3rem;
     color: var(--text-main);
 }
 
+.content-box h3,
+.content-panel h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.015em;
+}
+
 .content-box p,
 .content-panel p {
-    font-size: 0.85rem;
+    font-size: 0.86rem;
     color: var(--text-muted);
 }
 
@@ -287,20 +318,20 @@ img, svg {
 }
 
 /* ==========================================================================
-   5. RESPONSIVIDADE ESTRUTURAL DO PAINEL (SIDEBAR, NAVBAR & CONTEÚDO)
+   5. RESPONSIVIDADE ESTRUTURAL DO PAINEL (ULTRAWIDE -> 320PX)
    ========================================================================== */
 
 .mobile-menu-btn {
     display: none;
     background: var(--bg-card-subtle);
     border: 1px solid var(--border-color);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-full);
     color: var(--text-main);
     width: 38px;
     height: 38px;
     flex-shrink: 0;
     cursor: pointer;
-    transition: border-color 0.15s ease, background-color 0.15s ease;
+    transition: border-color 0.2s var(--ease-out-expo), background-color 0.2s ease, transform 0.2s var(--ease-spring);
 }
 
 .mobile-menu-btn:hover {
@@ -308,14 +339,35 @@ img, svg {
     color: var(--brand-primary);
 }
 
+.mobile-menu-btn:active {
+    transform: scale(0.94);
+}
+
 .sidebar-overlay {
-    display: none;
+    display: block;
     position: fixed;
     inset: 0;
-    background-color: rgba(2, 6, 23, 0.65);
-    backdrop-filter: blur(2px);
-    -webkit-backdrop-filter: blur(2px);
+    background-color: rgba(7, 11, 20, 0.72);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
     z-index: 950;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.28s var(--ease-out-expo), visibility 0.28s ease;
+}
+
+.sidebar-overlay.is-active {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}
+
+@media (min-width: 1600px) {
+    .content-body,
+    .admin-content {
+        max-width: 1540px;
+    }
 }
 
 @media (max-width: 1024px) {
@@ -336,10 +388,6 @@ img, svg {
     .admin-sidebar.is-open,
     .sidebar.is-open {
         transform: translateX(0);
-    }
-
-    .sidebar-overlay.is-active {
-        display: block;
     }
 
     .main-content,
@@ -396,5 +444,11 @@ img, svg {
     .content-box,
     .content-panel {
         padding: 1rem 0.85rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        scroll-behavior: auto !important;
     }
 }

@@ -202,8 +202,10 @@
                          id="hero-3d-stage"
                          data-rive-src="{{ url_for('static', filename='rive/hub-sync.riv') }}"
                          data-rive-state-machine="StoppaStateMachine"
-                         title="Mova o cursor para girar a escultura 3D">
+                         title="Arraste para girar 360° ou passe o cursor sobre um satélite">
                         <canvas id="hero-3d-canvas"></canvas>
+                        <div class="sc-3d-tooltip" id="hero-3d-tooltip" hidden></div>
+                        <span class="sc-3d-drag-hint" aria-hidden="true">Arraste para girar 360°</span>
                     </div>
 
                     <!-- 6 Canais em Ordem Alfabética (Interativos com o Satélite 3D) -->
@@ -720,8 +722,9 @@
                             <span id="steps-3d-phase-label">Etapa 01 · Organizando Catálogo</span>
                         </span>
                     </div>
-                    <div class="sc-steps-3d-viewport" id="steps-3d-stage" title="Role a página ou clique nas etapas abaixo para transformar o galpão 3D">
+                    <div class="sc-steps-3d-viewport" id="steps-3d-stage" title="Arraste para girar ou role a página para evoluir o galpão 3D">
                         <canvas id="steps-3d-canvas"></canvas>
+                        <span class="sc-3d-drag-hint" aria-hidden="true">Arraste para girar · Role para evoluir</span>
                     </div>
                 </div>
 

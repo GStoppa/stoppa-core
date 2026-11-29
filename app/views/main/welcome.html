@@ -1,243 +1,321 @@
 {% extends 'layouts/admin_base.html' %}
-{% block title %}Dashboard{% endblock %}
-{% block page_title %}Visão Geral da Operação{% endblock %}
+{% from 'partials/_channel_icon.html' import channel_icon %}
+{% block title %}Dashboard Analítico{% endblock %}
+{% block page_title %}Inteligência Operacional &amp; Estoque{% endblock %}
 
 {% block content %}
-<!-- Cabeçalho Executivo da Operação (Fora da Grelha) -->
-<div class="dashboard-overview-header">
-    <div class="overview-title-group">
-        <h2 class="overview-heading">Visão Geral do Hub</h2>
-        <span class="overview-subheading">Monitoramento integrado de produtos, saídas e faturamento multicanal.</span>
-    </div>
-    <div class="overview-badge-group">
-        <span class="badge-status sync" title="Barramento de integração multicanal operacional">
-            Hub Multicanal Sincronizado
-        </span>
-    </div>
-</div>
+<div id="dash-analytics-root"
+     data-api-url="{{ url_for('main.dashboard_metrics_api') }}"
+     data-csrf="{{ csrf_token() }}"
+     data-stock-url-tpl="{{ url_for('stock.update_stock', variant_id=0) }}">
 
-<!-- Grelha Oficial com os 4 Cartões de KPI Alinhados Lado a Lado -->
-<div class="dashboard-metrics-grid">
-    <!-- Card 1: Volume Físico Real de Peças -->
-    <div class="kpi-card kpi-card-primary">
-        <div class="kpi-card-header">
-            <span class="kpi-label">Estoque Físico Total</span>
-            <div class="kpi-icon-pill icon-pill-blue">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="m7.5 4.27 9 5.15"></path>
+    <!-- 1. CABEÇALHO EDITORIAL & BARRA DE CONTROLES INTERATIVA -->
+    <div class="dashboard-overview-header dash-hero-bar" data-dash-stagger>
+        <div class="overview-title-group">
+            <span class="overview-eyebrow">Painel Analítico 3D · Tempo Real</span>
+            <h2 class="overview-heading">Central de Inteligência Multicanal</h2>
+            <span class="overview-subheading">Giro por marketplace, previsão de ruptura em dias, Curva ABC e telemetria WebGL em tempo real.</span>
+        </div>
+
+        <div class="dash-controls-bar">
+            <div class="dash-pill-group" role="group" aria-label="Período de análise">
+                {% for p in [7, 30, 90] %}
+                    <button type="button"
+                            class="dash-pill-btn {% if analytics.filters.days == p %}is-active{% endif %}"
+                            data-dash-days="{{ p }}">
+                        {{ p }}d
+                    </button>
+                {% endfor %}
+            </div>
+
+            <select id="dash-channel-select" class="form-control dash-channel-select" aria-label="Filtrar por marketplace">
+                <option value="all" {% if analytics.filters.channel == 'all' %}selected{% endif %}>Todos os 6 Canais</option>
+                {% for code, label in ordered_channels %}
+                    <option value="{{ code }}" {% if analytics.filters.channel == code %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+
+            <button type="button"
+                    class="btn-secondary btn-small"
+                    id="btn-toggle-3d-mode"
+                    aria-pressed="true"
+                    title="Alternar entre Palcos 3D WebGL e Modo Compacto 2D">
+                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path>
                     <path d="m3.3 7 8.7 5 8.7-5"></path>
                     <path d="M12 22V12"></path>
                 </svg>
-            </div>
-        </div>
-        <div class="kpi-metric-number">
-            {{ metricas.total_unidades }} <span class="kpi-unit">un</span>
-        </div>
-        <div class="kpi-card-footer">
-            <span class="kpi-subtext">Em {{ metricas.total_produtos }} {% if metricas.total_produtos == 1 %}anúncio ativo{% else %}anúncios ativos{% endif %}</span>
+                <span>Palcos 3D Ativos</span>
+            </button>
         </div>
     </div>
 
-    <!-- Card 2: Grade de SKUs / Variações -->
-    <div class="kpi-card kpi-card-primary">
-        <div class="kpi-card-header">
-            <span class="kpi-label">Catálogo & Grade</span>
-            <div class="kpi-icon-pill icon-pill-blue">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"></path>
-                    <circle cx="7.5" cy="7.5" r=".5" fill="currentColor"></circle>
-                </svg>
-            </div>
-        </div>
-        <div class="kpi-metric-number">
-            {{ metricas.total_variacoes }} <span class="kpi-unit">SKUs</span>
-        </div>
-        <div class="kpi-card-footer">
-            <span class="kpi-subtext">{{ metricas.total_produtos }} {% if metricas.total_produtos == 1 %}anúncio cadastrado{% else %}anúncios cadastrados{% endif %}</span>
-        </div>
-    </div>
-
-    <!-- Card 3: Valor Patrimonial & Lucro Projetado (Restrito a Owner/Manager) -->
-    {% if session.get('user_role') in ['owner', 'manager'] %}
-        <div class="kpi-card {% if margem_negativa %}kpi-card-danger{% else %}kpi-card-success{% endif %}">
-            <div class="kpi-card-header">
-                <span class="kpi-label">Patrimônio em Estoque</span>
-                <div class="kpi-icon-pill {% if margem_negativa %}icon-pill-rose{% else %}icon-pill-emerald{% endif %}">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="8" cy="8" r="6"></circle>
-                        <path d="M18.09 10.37A6 6 0 1 1 10.34 18"></path>
-                        <path d="M7 6h1v4"></path>
-                        <path d="m16.71 13.88.7.71-2.82 2.82"></path>
-                    </svg>
+    <!-- 2. GRADE DE 4 KPIS EXECUTIVOS REATIVOS -->
+    <div class="dashboard-metrics-grid" data-dash-stagger>
+        {% if analytics.is_gestor %}
+            <div class="kpi-card kpi-card-success dash-glass-card">
+                <div class="kpi-card-header">
+                    <span class="kpi-label">Receita Sincronizada</span>
+                    <div class="kpi-icon-pill icon-pill-emerald">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="12" x2="12" y1="2" y2="22"></line>
+                            <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+                        </svg>
+                    </div>
                 </div>
-            </div>
-            <div class="kpi-metric-number {% if margem_negativa %}text-rose{% else %}text-emerald{% endif %}">
-                {{ metricas.valor_estoque | currency }}
-            </div>
-            <div class="kpi-card-footer">
-                <span class="kpi-subtext">Lucro Proj.:</span>
-                <strong class="{% if margem_negativa %}text-rose{% else %}text-emerald{% endif %}">
-                    {{ metricas.lucro_projetado | currency }} ({{ margem_geral }}%)
-                </strong>
-            </div>
-        </div>
-    {% else %}
-        <div class="kpi-card kpi-card-primary">
-            <div class="kpi-card-header">
-                <span class="kpi-label">Itens em Atenção</span>
-                <div class="kpi-icon-pill icon-pill-amber">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path>
-                        <line x1="12" y1="9" x2="12" y2="13"></line>
-                        <line x1="12" y1="17" x2="12.01" y2="17"></line>
-                    </svg>
+                <div class="kpi-metric-number text-emerald" id="kpi-val-revenue">
+                    {{ metricas.receita_periodo | currency }}
                 </div>
-            </div>
-            <div class="kpi-metric-number">
-                {{ metricas.baixo_estoque + metricas.esgotados }} <span class="kpi-unit">SKUs</span>
-            </div>
-            <div class="kpi-card-footer">
-                <span class="kpi-subtext">Abaixo do estoque mínimo ou zerados</span>
-            </div>
-        </div>
-    {% endif %}
-
-    <!-- Card 4: Saúde Operacional (Card Inteligente) -->
-    {% if estoque_100_em_dia %}
-        <div class="kpi-card kpi-card-success">
-            <div class="kpi-card-header">
-                <span class="kpi-label">Saúde do Estoque</span>
-                <div class="kpi-icon-pill icon-pill-emerald">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path>
-                        <path d="m9 12 2 2 4-4"></path>
-                    </svg>
+                <div class="kpi-card-footer">
+                    <span class="kpi-subtext" id="kpi-sub-ticket">Ticket médio: {{ metricas.ticket_medio | currency }}</span>
                 </div>
-            </div>
-            <div class="kpi-metric-number text-emerald">
-                100% <span class="kpi-unit text-emerald">Em Dia</span>
-            </div>
-            <div class="kpi-card-footer">
-                <span class="kpi-subtext">Nenhum item esgotado ou crítico</span>
-            </div>
-        </div>
-    {% elif metricas.esgotados > 0 %}
-        <div class="kpi-card kpi-card-danger">
-            <div class="kpi-card-header">
-                <span class="kpi-label">Saúde do Estoque</span>
-                <div class="kpi-icon-pill icon-pill-rose">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                        <polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"></polygon>
-                        <line x1="12" y1="8" x2="12" y2="12"></line>
-                        <line x1="12" y1="16" x2="12.01" y2="16"></line>
-                    </svg>
-                </div>
-            </div>
-            <div class="kpi-metric-number text-rose">
-                {{ metricas.esgotados }} <span class="kpi-unit text-rose">esgotado(s)</span>
-            </div>
-            <div class="kpi-card-footer">
-                <span class="kpi-subtext">{{ metricas.baixo_estoque }} com estoque baixo</span>
-            </div>
-        </div>
-    {% else %}
-        <div class="kpi-card kpi-card-warning">
-            <div class="kpi-card-header">
-                <span class="kpi-label">Saúde do Estoque</span>
-                <div class="kpi-icon-pill icon-pill-amber">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path>
-                        <line x1="12" y1="9" x2="12" y2="13"></line>
-                        <line x1="12" y1="17" x2="12.01" y2="17"></line>
-                    </svg>
-                </div>
-            </div>
-            <div class="kpi-metric-number text-amber">
-                {{ metricas.baixo_estoque }} <span class="kpi-unit text-amber">em alerta</span>
-            </div>
-            <div class="kpi-card-footer">
-                <span class="kpi-subtext">Abaixo do estoque mínimo</span>
-            </div>
-        </div>
-    {% endif %}
-</div>
-
-<div class="dashboard-split-layout">
-    <!-- Coluna 1: Alertas de Reposição Urgente -->
-    <div class="content-panel">
-        <div class="panel-header">
-            <div>
-                <h2>Itens com Reposição Urgente</h2>
-                <p>Variações esgotadas ou com saldo abaixo do estoque mínimo de segurança.</p>
-            </div>
-            {% if produtos_criticos %}
-                <span class="badge badge-danger">{{ produtos_criticos | length }} críticos</span>
-            {% endif %}
-        </div>
-
-        {% if produtos_criticos %}
-            <div class="table-responsive">
-                <table class="data-table">
-                    <thead>
-                        <tr>
-                            <th>Produto / Variação</th>
-                            <th>SKU</th>
-                            <th class="text-center">Saldo / Mínimo</th>
-                            <th class="text-right">Ajuste Rápido</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for item in produtos_criticos %}
-                            <tr>
-                                <td>
-                                    <strong>{{ item.display_name }}</strong>
-                                </td>
-                                <td><code class="sku-chip">{{ item.sku }}</code></td>
-                                <td class="text-center">
-                                    {% if item.stock_quantity == 0 %}
-                                        <span class="badge badge-danger">0 un (Esgotado)</span>
-                                    {% else %}
-                                        <span class="badge badge-warning">{{ item.stock_quantity }} un (Mín: {{ item.min_stock }})</span>
-                                    {% endif %}
-                                </td>
-                                <td class="text-right">
-                                    <form method="POST" action="{{ url_for('stock.update_stock', variant_id=item.id) }}" class="quick-stock-form">
-                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                        <input type="hidden" name="expected_stock" value="{{ item.stock_quantity }}">
-                                        <input type="number" name="stock_quantity" value="{{ item.stock_quantity }}" min="0" class="quick-stock-input" required>
-                                        <input type="hidden" name="reason" value="Reposição rápida pelo painel inicial">
-                                        <button type="submit" class="btn-action btn-edit">Salvar</button>
-                                    </form>
-                                </td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
             </div>
         {% else %}
-            <div class="empty-state-card">
-                <div class="empty-state-icon-box">
-                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                        <polyline points="20 6 9 17 4 12"></polyline>
-                    </svg>
+            <div class="kpi-card kpi-card-primary dash-glass-card">
+                <div class="kpi-card-header">
+                    <span class="kpi-label">Volume Expedido</span>
+                    <div class="kpi-icon-pill icon-pill-blue">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="m7.5 4.27 9 5.15"></path>
+                            <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path>
+                        </svg>
+                    </div>
                 </div>
-                <h3>Tudo em dia com o estoque!</h3>
-                <p>Excelente! Não há nenhum item esgotado ou próximo do limite mínimo no momento.</p>
+                <div class="kpi-metric-number" id="kpi-val-units-sold">
+                    {{ metricas.pecas_vendidas }} un
+                </div>
+                <div class="kpi-card-footer">
+                    <span class="kpi-subtext">Saídas confirmadas no período</span>
+                </div>
             </div>
         {% endif %}
-    </div>
 
-    <!-- Coluna 2: Atalhos de Ação Rápida -->
-    <div class="content-panel">
-        <div class="panel-header">
-            <div>
-                <h2>Ações Rápidas</h2>
-                <p>Atalhos para as operações mais recorrentes.</p>
+        <div class="kpi-card kpi-card-primary dash-glass-card">
+            <div class="kpi-card-header">
+                <span class="kpi-label">Pedidos Confirmados</span>
+                <div class="kpi-icon-pill icon-pill-blue">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="8" cy="21" r="1"></circle>
+                        <circle cx="19" cy="21" r="1"></circle>
+                        <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"></path>
+                    </svg>
+                </div>
+            </div>
+            <div class="kpi-metric-number" id="kpi-val-orders">
+                {{ metricas.pedidos_confirmados }}
+            </div>
+            <div class="kpi-card-footer">
+                <span class="kpi-subtext" id="kpi-sub-orders">{{ metricas.pecas_vendidas }} un expedidas · Cancel.: {{ metricas.taxa_cancelamento_pct }}%</span>
             </div>
         </div>
 
-        <div class="quick-action-grid">
+        {% if analytics.is_gestor %}
+            <div class="kpi-card {% if margem_negativa %}kpi-card-danger{% else %}kpi-card-primary{% endif %} dash-glass-card">
+                <div class="kpi-card-header">
+                    <span class="kpi-label">Patrimônio em Estoque</span>
+                    <div class="kpi-icon-pill {% if margem_negativa %}icon-pill-rose{% else %}icon-pill-emerald{% endif %}">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="8" cy="8" r="6"></circle>
+                            <path d="M18.09 10.37A6 6 0 1 1 10.34 18"></path>
+                            <path d="M7 6h1v4"></path>
+                        </svg>
+                    </div>
+                </div>
+                <div class="kpi-metric-number" id="kpi-val-patrimony">
+                    {{ metricas.valor_estoque | currency }}
+                </div>
+                <div class="kpi-card-footer">
+                    <span class="kpi-subtext" id="kpi-sub-margin">Lucro proj.: {{ metricas.lucro_projetado | currency }} ({{ margem_geral }}%)</span>
+                </div>
+            </div>
+        {% else %}
+            <div class="kpi-card kpi-card-primary dash-glass-card">
+                <div class="kpi-card-header">
+                    <span class="kpi-label">Estoque Físico Total</span>
+                    <div class="kpi-icon-pill icon-pill-blue">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"></path>
+                        </svg>
+                    </div>
+                </div>
+                <div class="kpi-metric-number" id="kpi-val-stock-units">
+                    {{ metricas.total_unidades }} un
+                </div>
+                <div class="kpi-card-footer">
+                    <span class="kpi-subtext">{{ metricas.total_variacoes }} SKUs ativos no catálogo</span>
+                </div>
+            </div>
+        {% endif %}
+
+        <div class="kpi-card {% if metricas.ruptura_critica_count > 0 %}kpi-card-danger{% elif metricas.baixo_estoque > 0 %}kpi-card-warning{% else %}kpi-card-success{% endif %} dash-glass-card">
+            <div class="kpi-card-header">
+                <span class="kpi-label">Risco de Ruptura (&lt; 7d)</span>
+                <div class="kpi-icon-pill {% if metricas.ruptura_critica_count > 0 %}icon-pill-rose{% elif metricas.baixo_estoque > 0 %}icon-pill-amber{% else %}icon-pill-emerald{% endif %}">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path>
+                        <line x1="12" y1="9" x2="12" y2="13"></line>
+                        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                    </svg>
+                </div>
+            </div>
+            <div class="kpi-metric-number {% if metricas.ruptura_critica_count > 0 %}text-rose{% elif metricas.baixo_estoque > 0 %}text-amber{% else %}text-emerald{% endif %}" id="kpi-val-rupture">
+                {{ metricas.ruptura_critica_count }}
+            </div>
+            <div class="kpi-card-footer">
+                <span class="kpi-subtext" id="kpi-sub-rupture">{{ metricas.dead_stock_count }} sem giro · {{ analytics.sync_health.drifted_listings }} drift(s)</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. PALCOS WEBGL 3D ORIENTADOS A DADOS (PADRÃO LANDING PAGE) -->
+    <section class="dash-3d-grid" id="dash-3d-section" data-dash-stagger>
+        <!-- Palco 3D #1: Hub Orbital dos 6 Marketplaces -->
+        <div class="dash-stage-card dash-glass-card">
+            <div class="dash-stage-head">
+                <div>
+                    <span class="dash-stage-kicker">WebGL PBR · Clique na Torre para Filtrar</span>
+                    <h3 class="dash-stage-title">Hub Orbital de Vendas &amp; Saúde Multicanal</h3>
+                </div>
+                <span class="dash-filter-tag" id="dash-active-filter-badge">
+                    {{ analytics.filters.channel_label }} · {{ analytics.filters.days }} dias
+                </span>
+            </div>
+
+            <div class="dash-3d-viewport" id="dash-hub-3d-stage">
+                <canvas id="dash-hub-3d-canvas" aria-label="Visualização 3D interativa dos 6 marketplaces"></canvas>
+                <div class="dash-3d-tooltip" id="dash-hub-3d-tooltip" hidden></div>
+                <span class="dash-3d-hint" aria-hidden="true">Arraste 360° · Clique em um canal para filtrar</span>
+            </div>
+
+            <div class="dash-channel-chips" role="group" aria-label="Atalhos dos 6 marketplaces">
+                {% for ch in analytics.channels %}
+                    <button type="button"
+                            class="dash-channel-chip {% if analytics.filters.channel == ch.code %}is-active{% endif %}"
+                            data-dash-channel-chip="{{ ch.code }}">
+                        <span class="dash-dot state-{{ ch.health_state }}"></span>
+                        <span>{{ ch.name }}</span>
+                        <code>{{ ch.share_pct }}%</code>
+                    </button>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Palco 3D #2: Matriz 3D de Categorias (Estoque × Saídas) -->
+        <div class="dash-stage-card dash-glass-card">
+            <div class="dash-stage-head">
+                <div>
+                    <span class="dash-stage-kicker">Barras 3D Isométricas · Estoque vs Saídas</span>
+                    <h3 class="dash-stage-title">Equilíbrio de Grade por Categoria</h3>
+                </div>
+                <div class="dash-legend-inline">
+                    <span><i class="dash-leg-swatch is-blue"></i> Estoque</span>
+                    <span><i class="dash-leg-swatch is-orange"></i> Vendidos</span>
+                </div>
+            </div>
+
+            <div class="dash-3d-viewport" id="dash-cat-3d-stage">
+                <canvas id="dash-cat-3d-canvas" aria-label="Gráfico 3D de barras por categoria"></canvas>
+                <div class="dash-3d-tooltip" id="dash-cat-3d-tooltip" hidden></div>
+                <span class="dash-3d-hint" aria-hidden="true">Arraste para girar · Passe o cursor nas barras</span>
+            </div>
+
+            <div class="dash-sync-strip">
+                <div>
+                    <span class="text-muted">Canais Ativos:</span>
+                    <strong>{{ analytics.sync_health.connected_channels }}/6</strong>
+                </div>
+                <div>
+                    <span class="text-muted">SKUs Mapeados:</span>
+                    <strong>{{ analytics.sync_health.mapped_listings }}</strong>
+                </div>
+                <div>
+                    <span class="text-muted">Coalescência:</span>
+                    <strong>{{ analytics.sync_health.coalesced_saved }} poupada(s)</strong>
+                </div>
+                {% if session.get('user_role') in ['owner', 'manager'] %}
+                    <a href="{{ url_for('integration.index') }}" class="dash-inline-link">Abrir Sync &rarr;</a>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+
+    <!-- 4. GRÁFICOS 2D DE ALTA PRECISÃO: TENDÊNCIA DIÁRIA & FUNIL OPERACIONAL -->
+    <section class="dash-charts-2d-grid" data-dash-stagger>
+        <div class="content-panel dash-glass-card">
+            <div class="panel-header dash-panel-header-wrap">
+                <div>
+                    <h2>Evolução Diária da Operação</h2>
+                    <p>Curva contínua no período selecionado com inspeção por ponto.</p>
+                </div>
+                <div class="dash-pill-group">
+                    {% if analytics.is_gestor %}
+                        <button type="button" class="dash-pill-btn is-active" data-series-metric="revenue">Receita</button>
+                    {% endif %}
+                    <button type="button" class="dash-pill-btn {% if not analytics.is_gestor %}is-active{% endif %}" data-series-metric="units">Unidades</button>
+                    <button type="button" class="dash-pill-btn" data-series-metric="orders">Pedidos</button>
+                </div>
+            </div>
+
+            <div class="dash-svg-chart-wrap" id="dash-trend-wrap">
+                <svg id="dash-trend-svg" viewBox="0 0 680 230" preserveAspectRatio="none" role="img" aria-label="Gráfico de evolução diária"></svg>
+                <div class="dash-3d-tooltip" id="dash-trend-tooltip" hidden></div>
+            </div>
+        </div>
+
+        <div class="content-panel dash-glass-card">
+            <div class="panel-header">
+                <div>
+                    <h2>Funil de Expedição Multicanal</h2>
+                    <p>Distribuição proporcional por estágio logístico.</p>
+                </div>
+                <a href="{{ url_for('order.list_orders') }}" class="btn-secondary btn-small">Ver Pedidos</a>
+            </div>
+
+            <div class="dash-funnel-list" id="dash-funnel-bars"></div>
+        </div>
+    </section>
+
+    <!-- 5. CENTRAL DE INTELIGÊNCIA DE ESTOQUE (ABAS: RUPTURA, CURVA ABC, PARADOS) -->
+    <section class="content-panel dash-glass-card dash-intel-section" data-dash-stagger>
+        <div class="panel-header dash-panel-header-wrap">
+            <div class="dash-tabs-bar" role="tablist" aria-label="Visões de inteligência de estoque">
+                <button type="button" class="dash-tab-btn is-active" data-intel-tab="rupture">
+                    Previsão de Ruptura &amp; Reposição
+                </button>
+                <button type="button" class="dash-tab-btn" data-intel-tab="abc">
+                    Curva ABC de Giro
+                </button>
+                <button type="button" class="dash-tab-btn" data-intel-tab="dead">
+                    Estoque Parado ({{ metricas.dead_stock_count }})
+                </button>
+            </div>
+
+            <div class="dash-search-box">
+                <input type="search"
+                       id="dash-sku-search"
+                       class="form-control"
+                       placeholder="Filtrar por SKU, produto ou categoria...">
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead id="dash-intel-thead"></thead>
+                <tbody id="dash-intel-tbody"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- 6. ATALHOS RÁPIDOS DE NAVEGAÇÃO -->
+    <section class="content-panel dash-glass-card mt-4" data-dash-stagger>
+        <div class="panel-header">
+            <div>
+                <h2>Acesso Rápido aos Módulos</h2>
+                <p>Navegue diretamente para as operações principais da loja.</p>
+            </div>
+        </div>
+
+        <div class="quick-action-grid dash-quick-grid-4">
             <a href="{{ url_for('order.list_orders') }}" class="action-card">
                 <div class="action-card-icon">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -248,68 +326,44 @@
                 </div>
                 <div class="action-card-text">
                     <span class="action-card-title">Pedidos Multicanal</span>
-                    <span class="action-card-desc">Gerencie vendas e simule webhooks em tempo real</span>
+                    <span class="action-card-desc">Expedição, estornos e webhooks</span>
                 </div>
-                <span class="action-card-chevron">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-                </span>
             </a>
 
-            {% if session.get('user_role') in ['owner', 'manager'] %}
-                <a href="{{ url_for('product.create_product') }}" class="action-card">
-                    <div class="action-card-icon">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="m7.5 4.27 9 5.15"></path>
-                            <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path>
-                            <path d="m3.3 7 8.7 5 8.7-5"></path>
-                            <path d="M12 22V12"></path>
-                        </svg>
-                    </div>
-                    <div class="action-card-text">
-                        <span class="action-card-title">Novo Produto</span>
-                        <span class="action-card-desc">Cadastre anúncios simples ou com grade</span>
-                    </div>
-                    <span class="action-card-chevron">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-                    </span>
-                </a>
-            {% else %}
-                <a href="{{ url_for('product.list_products') }}" class="action-card">
-                    <div class="action-card-icon">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="m7.5 4.27 9 5.15"></path>
-                            <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path>
-                            <path d="m3.3 7 8.7 5 8.7-5"></path>
-                            <path d="M12 22V12"></path>
-                        </svg>
-                    </div>
-                    <div class="action-card-text">
-                        <span class="action-card-title">Ver Catálogo</span>
-                        <span class="action-card-desc">Consulte produtos e faça ajustes rápidos</span>
-                    </div>
-                    <span class="action-card-chevron">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-                    </span>
-                </a>
-            {% endif %}
-
-            <a href="{{ url_for('category.list_categories') }}" class="action-card">
+            <a href="{{ url_for('product.list_products') }}" class="action-card">
                 <div class="action-card-icon">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"></path>
-                        <circle cx="7.5" cy="7.5" r=".5" fill="currentColor"></circle>
+                        <path d="m7.5 4.27 9 5.15"></path>
+                        <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path>
                     </svg>
                 </div>
                 <div class="action-card-text">
-                    <span class="action-card-title">Categorias</span>
-                    <span class="action-card-desc">Consulte as seções da sua loja</span>
+                    <span class="action-card-title">Catálogo &amp; SKUs</span>
+                    <span class="action-card-desc">Produtos, variações e mídias</span>
                 </div>
-                <span class="action-card-chevron">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-                </span>
             </a>
 
             {% if session.get('user_role') in ['owner', 'manager'] %}
+                <a href="{{ url_for('integration.index') }}" class="action-card">
+                    <div class="action-card-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="3"></circle>
+                            <circle cx="19" cy="5" r="2"></circle>
+                            <circle cx="5" cy="5" r="2"></circle>
+                            <circle cx="19" cy="19" r="2"></circle>
+                            <circle cx="5" cy="19" r="2"></circle>
+                            <path d="m14.2 9.8 3.3-3.3"></path>
+                            <path d="m9.8 9.8-3.3-3.3"></path>
+                            <path d="m14.2 14.2 3.3 3.3"></path>
+                            <path d="m9.8 14.2-3.3 3.3"></path>
+                        </svg>
+                    </div>
+                    <div class="action-card-text">
+                        <span class="action-card-title">Integrações &amp; Sync</span>
+                        <span class="action-card-desc">Conectores, mapeamento e drift</span>
+                    </div>
+                </a>
+
                 <a href="{{ url_for('stock.stock_movements') }}" class="action-card">
                     <div class="action-card-icon">
                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -320,32 +374,32 @@
                     </div>
                     <div class="action-card-text">
                         <span class="action-card-title">Auditoria de Estoque</span>
-                        <span class="action-card-desc">Histórico completo de entradas e saídas</span>
+                        <span class="action-card-desc">Livro imutável de entradas e saídas</span>
                     </div>
-                    <span class="action-card-chevron">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-                    </span>
                 </a>
-
-                <a href="{{ url_for('team.create_member') }}" class="action-card">
+            {% else %}
+                <a href="{{ url_for('category.list_categories') }}" class="action-card">
                     <div class="action-card-icon">
                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
-                            <circle cx="9" cy="7" r="4"></circle>
-                            <line x1="19" x2="19" y1="8" y2="14"></line>
-                            <line x1="22" x2="16" y1="11" y2="11"></line>
+                            <path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"></path>
                         </svg>
                     </div>
                     <div class="action-card-text">
-                        <span class="action-card-title">Novo Membro</span>
-                        <span class="action-card-desc">Adicione operadores ou gerentes</span>
+                        <span class="action-card-title">Categorias</span>
+                        <span class="action-card-desc">Organização das seções da loja</span>
                     </div>
-                    <span class="action-card-chevron">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-                    </span>
                 </a>
             {% endif %}
         </div>
-    </div>
+    </section>
 </div>
+
+<script id="dashboard-initial-data" type="application/json">{{ analytics | tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin="anonymous"></script>
+<script src="{{ url_for('static', filename='js/dashboard-3d.js') }}"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
 {% endblock %}

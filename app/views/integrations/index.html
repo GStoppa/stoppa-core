@@ -1,0 +1,260 @@
+{% extends 'layouts/admin_base.html' %}
+{% from 'partials/_channel_icon.html' import channel_icon %}
+{% block title %}Integrações Multicanal{% endblock %}
+{% block page_title %}Motor de Integração Multicanal{% endblock %}
+
+{% block content %}
+<div class="dashboard-overview-header">
+    <div class="overview-title-group">
+        <span class="overview-eyebrow">Conectores, Cofre AEAD &amp; Reconciliação</span>
+        <h2 class="overview-heading">Central de Integrações &amp; Sync</h2>
+        <span class="overview-subheading">Gerencie conectores em modo Sandbox ou Produção, criptografe tokens de API e reconcilie divergências de estoque.</span>
+    </div>
+    <div class="overview-badge-group orders-header-actions">
+        <form method="POST" action="{{ url_for('integration.reconcile') }}" class="d-inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="redirect_to" value="index">
+            <button type="submit" class="btn-secondary">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                    <path d="M3 3v5h5"></path>
+                    <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+                    <path d="M16 16h5v5"></path>
+                </svg>
+                <span>Reconciliar Todos os Canais</span>
+            </button>
+        </form>
+    </div>
+</div>
+
+{% include 'integrations/_subnav.html' %}
+
+<div class="dashboard-metrics-grid">
+    <div class="kpi-card kpi-card-primary">
+        <div class="kpi-card-header">
+            <span class="kpi-label">Canais Conectados</span>
+            <div class="kpi-icon-pill icon-pill-blue">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 2v4"></path>
+                    <path d="m16.2 7.8 2.9-2.9"></path>
+                    <path d="M18 12h4"></path>
+                    <path d="m16.2 16.2 2.9 2.9"></path>
+                    <path d="M12 18v4"></path>
+                    <path d="m4.9 19.1 2.9-2.9"></path>
+                    <path d="M2 12h4"></path>
+                    <path d="m4.9 4.9 2.9 2.9"></path>
+                </svg>
+            </div>
+        </div>
+        <div class="kpi-metric-number">
+            {{ total_conectados }} <span class="kpi-unit">de 6 ativos</span>
+        </div>
+        <div class="kpi-card-footer">
+            <span class="kpi-subtext">Webhook Secret da loja protegido</span>
+        </div>
+    </div>
+
+    <div class="kpi-card kpi-card-success">
+        <div class="kpi-card-header">
+            <span class="kpi-label">Anúncios Vinculados</span>
+            <div class="kpi-icon-pill icon-pill-emerald">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+                </svg>
+            </div>
+        </div>
+        <div class="kpi-metric-number text-emerald">
+            {{ total_skus_vinculados }} <span class="kpi-unit text-emerald">vínculos</span>
+        </div>
+        <div class="kpi-card-footer">
+            <span class="kpi-subtext">{{ metricas_fila.total_coalesced }} atualização(ões) coalescida(s)</span>
+        </div>
+    </div>
+
+    <div class="kpi-card {% if total_divergencias > 0 %}kpi-card-warning{% else %}kpi-card-success{% endif %}">
+        <div class="kpi-card-header">
+            <span class="kpi-label">Divergências (Drift)</span>
+            <div class="kpi-icon-pill {% if total_divergencias > 0 %}icon-pill-amber{% else %}icon-pill-emerald{% endif %}">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path>
+                    <path d="M12 9v4"></path>
+                    <path d="M12 17h.01"></path>
+                </svg>
+            </div>
+        </div>
+        <div class="kpi-metric-number {% if total_divergencias > 0 %}text-amber{% else %}text-emerald{% endif %}">
+            {{ total_divergencias }} <span class="kpi-unit {% if total_divergencias > 0 %}text-amber{% else %}text-emerald{% endif %}">pendente(s)</span>
+        </div>
+        <div class="kpi-card-footer">
+            <span class="kpi-subtext">{{ metricas_fila.dead_letter }} job(s) em dead-letter</span>
+        </div>
+    </div>
+</div>
+
+<div class="integ-channels-grid" id="integ-channels-grid" data-csrf="{{ csrf_token() }}">
+    {% for conn in connections %}
+        {% set stats = resumo_canais.get(conn.channel, {'total': 0, 'synced': 0, 'drifted': 0, 'errors': 0}) %}
+        <section class="integ-channel-card" data-channel-card="{{ conn.channel }}">
+            <div class="integ-card-top">
+                <div class="integ-brand-wrap">
+                    <span class="integ-channel-icon">{{ channel_icon(conn.channel, 20) }}</span>
+                    <div>
+                        <h3 class="integ-channel-title">{{ conn.channel_label }}</h3>
+                        <span class="integ-mode-pill">{{ 'Sandbox Local' if conn.mode == 'sandbox' else 'Produção OAuth' }}</span>
+                    </div>
+                </div>
+                <span class="integ-status-pill status-{{ conn.status }}" data-status-badge="{{ conn.channel }}">
+                    {% if conn.status == 'connected' %}Conectado{% elif conn.status == 'error' %}Erro{% elif conn.status == 'token_expired' %}Expirado{% else %}Desconectado{% endif %}
+                </span>
+            </div>
+
+            <div class="integ-card-metrics">
+                <div>
+                    <span class="integ-metric-label">SKUs Mapeados</span>
+                    <strong>{{ stats.total }}</strong>
+                </div>
+                <div>
+                    <span class="integ-metric-label">Sincronizados</span>
+                    <strong>{{ stats.synced }}</strong>
+                </div>
+                <div>
+                    <span class="integ-metric-label">Divergências</span>
+                    <strong class="{% if stats.drifted > 0 %}text-amber{% endif %}">{{ stats.drifted }}</strong>
+                </div>
+            </div>
+
+            <div class="integ-meta-line">
+                <span>Última sync: <code>{{ conn.last_sync_at | datetime_format if conn.last_sync_at else '—' }}</code></span>
+                <span>Reconciliação: <code>{{ conn.last_reconciled_at | datetime_format if conn.last_reconciled_at else '—' }}</code></span>
+            </div>
+
+            {% if conn.last_error %}
+                <div class="integ-error-note">{{ conn.last_error }}</div>
+            {% endif %}
+
+            <div class="integ-quick-actions">
+                <button type="button"
+                        class="btn-secondary btn-small js-test-channel"
+                        data-url="{{ url_for('integration.test_channel', channel=conn.channel) }}"
+                        data-channel="{{ conn.channel }}">
+                    Testar Conexão
+                </button>
+
+                <form method="POST" action="{{ url_for('integration.reconcile') }}" class="d-inline">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="channel" value="{{ conn.channel }}">
+                    <input type="hidden" name="auto_fix" value="1">
+                    <button type="submit" class="btn-secondary btn-small">Reconciliar &amp; Corrigir</button>
+                </form>
+
+                <button type="button"
+                        class="btn-action btn-edit js-toggle-config"
+                        data-target="cfg-{{ conn.channel }}"
+                        aria-expanded="false">
+                    Configurar
+                </button>
+            </div>
+
+            <div class="integ-ajax-feedback" data-feedback="{{ conn.channel }}" hidden></div>
+
+            <form method="POST"
+                  action="{{ url_for('integration.save_channel', channel=conn.channel) }}"
+                  class="integ-config-drawer"
+                  id="cfg-{{ conn.channel }}"
+                  hidden>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label for="mode_{{ conn.channel }}">Ambiente do Conector</label>
+                        <select id="mode_{{ conn.channel }}" name="mode" class="form-control">
+                            <option value="sandbox" {% if conn.mode == 'sandbox' %}selected{% endif %}>Sandbox (Simulador Local)</option>
+                            <option value="live" {% if conn.mode == 'live' %}selected{% endif %}>Produção (API Oficial)</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="status_{{ conn.channel }}">Estado Operacional</label>
+                        <select id="status_{{ conn.channel }}" name="connect_status" class="form-control">
+                            <option value="connected" {% if conn.status == 'connected' %}selected{% endif %}>Ativo / Conectado</option>
+                            <option value="disconnected" {% if conn.status == 'disconnected' %}selected{% endif %}>Desconectado</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="seller_{{ conn.channel }}">Seller / Shop ID Externo</label>
+                    <input type="text"
+                           id="seller_{{ conn.channel }}"
+                           name="seller_external_id"
+                           value="{{ conn.seller_external_id }}"
+                           class="form-control"
+                           placeholder="Ex: {{ conn.channel | upper }}-102030">
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label for="tok_{{ conn.channel }}">Access Token (AEAD {% if conn.masked_access_token %}{{ conn.masked_access_token }}{% else %}vazio{% endif %})</label>
+                        <input type="password"
+                               id="tok_{{ conn.channel }}"
+                               name="access_token"
+                               class="form-control"
+                               autocomplete="new-password"
+                               placeholder="Preencha apenas para substituir">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="sec_{{ conn.channel }}">API Secret / Refresh ({% if conn.masked_api_secret %}{{ conn.masked_api_secret }}{% else %}vazio{% endif %})</label>
+                        <input type="password"
+                               id="sec_{{ conn.channel }}"
+                               name="api_secret"
+                               class="form-control"
+                               autocomplete="new-password"
+                               placeholder="Chave secreta opcional">
+                    </div>
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label for="fail_{{ conn.channel }}">Falha Sandbox (%) — Teste de Retry</label>
+                        <input type="number"
+                               id="fail_{{ conn.channel }}"
+                               name="sandbox_fail_rate_pct"
+                               min="0"
+                               max="100"
+                               step="5"
+                               value="{{ (conn.sandbox_fail_rate * 100) | int }}"
+                               class="form-control">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="lat_{{ conn.channel }}">Latência Sandbox (ms)</label>
+                        <input type="number"
+                               id="lat_{{ conn.channel }}"
+                               name="sandbox_latency_ms"
+                               min="5"
+                               max="3000"
+                               value="{{ conn.sandbox_latency_ms }}"
+                               class="form-control">
+                    </div>
+                </div>
+
+                <label class="integ-checkbox-row">
+                    <input type="checkbox" name="auto_sync_stock" value="1" {% if conn.auto_sync_stock %}checked{% endif %}>
+                    <span>Propagar baixas e ajustes de estoque automaticamente para este canal</span>
+                </label>
+
+                <div class="integ-drawer-footer">
+                    <span class="text-muted">Endpoint Webhook: <code>/orders/webhook/{{ conn.channel }}</code></span>
+                    <button type="submit" class="btn-primary btn-small">Salvar &amp; Validar</button>
+                </div>
+            </form>
+        </section>
+    {% endfor %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/integrations.js') }}"></script>
+{% endblock %}

@@ -30,7 +30,8 @@
                             <td><strong>{{ m.name }}</strong></td>
                             <td>{{ m.email }}</td>
                             <td class="text-center">
-                                <span class="role-badge role-{{ m.role }}">{{ m.role | upper }}</span>
+                                {% set role_labels = {'owner': 'Proprietário', 'manager': 'Gerente', 'operator': 'Operador'} %}
+                                <span class="role-badge role-{{ m.role }}">{{ role_labels.get(m.role, m.role) }}</span>
                             </td>
                             <td>{{ m.created_at | date_format }}</td>
                             <td class="text-right">

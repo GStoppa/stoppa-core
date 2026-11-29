@@ -30,8 +30,9 @@
         </div>
         <div class="user-meta-info">
             <span class="user-meta-name">{{ session.get('user_name') or 'Usuário' }}</span>
+            {% set role_labels = {'owner': 'Proprietário', 'manager': 'Gerente', 'operator': 'Operador'} %}
             <span class="role-badge role-{{ session.get('user_role') or 'operator' }}">
-                {{ (session.get('user_role') or 'operator') | upper }}
+                {{ role_labels.get(session.get('user_role') or 'operator', 'Operador') }}
             </span>
         </div>
     </a>

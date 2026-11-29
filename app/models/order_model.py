@@ -420,7 +420,9 @@ class Order:
 
                 raw_vid = raw_item.get("variant_id")
                 sku_busca = str(raw_item.get("sku") or "").strip().upper()
+                ext_item_busca = str(raw_item.get("external_item_id") or "").strip()
 
+                v_row = None
                 if raw_vid is not None and str(raw_vid).strip() != "":
                     if isinstance(raw_vid, bool):
                         raise OrderValidationError(f"O campo 'variant_id' do item #{idx} deve ser numérico.")
@@ -438,24 +440,35 @@ class Order:
                         """,
                         (vid_int, store_id),
                     )
-                elif sku_busca:
-                    cursor.execute(
-                        """
-                        SELECT pv.*, p.name AS product_name, p.is_active
-                        FROM product_variants pv
-                        JOIN products p ON pv.product_id = p.id
-                        WHERE UPPER(pv.sku) = ? AND p.store_id = ?
-                        """,
-                        (sku_busca, store_id),
-                    )
+                    v_row = cursor.fetchone()
+                elif sku_busca or ext_item_busca:
+                    if sku_busca:
+                        cursor.execute(
+                            """
+                            SELECT pv.*, p.name AS product_name, p.is_active
+                            FROM product_variants pv
+                            JOIN products p ON pv.product_id = p.id
+                            WHERE UPPER(pv.sku) = ? AND p.store_id = ?
+                            """,
+                            (sku_busca, store_id),
+                        )
+                        v_row = cursor.fetchone()
+                    if not v_row:
+                        from app.models.channel_listing_model import ChannelListing
+                        v_row = ChannelListing.resolver_variante_por_canal(
+                            store_id=store_id,
+                            channel=canal,
+                            external_sku=sku_busca,
+                            external_item_id=ext_item_busca,
+                            cursor=cursor,
+                        )
                 else:
                     raise OrderValidationError(
-                        f"Informe 'variant_id' ou 'sku' no item #{idx} do pedido."
+                        f"Informe 'variant_id', 'sku' ou 'external_item_id' no item #{idx} do pedido."
                     )
 
-                v_row = cursor.fetchone()
                 if not v_row:
-                    ident = sku_busca or f"ID {raw_vid}"
+                    ident = sku_busca or ext_item_busca or f"ID {raw_vid}"
                     raise OrderNotFoundError(
                         f"Variante/SKU '{ident}' não encontrada no catálogo desta loja."
                     )
@@ -585,12 +598,27 @@ class Order:
                 )
                 item.id = cursor.lastrowid
 
-            # 5. Registro imutável no livro de auditoria de estoque (stock_movements)
+            # 5. Registro imutável no livro de auditoria de estoque (stock_movements) + outbox multicanal
+            from app.services.sync_engine import SyncEngine
+            variantes_afetadas = set()
             for mov in movimentos_preparados:
                 mov.salvar(cursor=cursor)
+                variantes_afetadas.add(mov.variant_id)
+
+            for vid_sync in variantes_afetadas:
+                SyncEngine.enfileirar_propagacao_variante(
+                    store_id=store_id,
+                    variant_id=vid_sync,
+                    trigger_source=f"order:{canal}:{codigo_externo}",
+                    exclude_channel=canal,
+                    cursor=cursor,
+                )
 
             pedido_criado = cls.buscar_por_id(novo_order_id, store_id, cursor=cursor)
-            return pedido_criado, True
+
+        from app.services.sync_engine import SyncEngine
+        SyncEngine.disparar_se_auto(store_id)
+        return pedido_criado, True
 
     @classmethod
     def atualizar_status(cls, order_id: int, store_id: int, novo_status: str, user_id: int = None):
@@ -657,21 +685,32 @@ class Order:
                         created_at=agora,
                     ).salvar(cursor=cursor)
 
+                    from app.services.sync_engine import SyncEngine
+                    SyncEngine.enfileirar_propagacao_variante(
+                        store_id=store_id,
+                        variant_id=v_row["id"],
+                        trigger_source=f"order_cancel:{pedido.external_order_id}",
+                        exclude_channel=None,
+                        cursor=cursor,
+                    )
+
             cursor.execute(
                 "UPDATE orders SET status = ?, updated_at = ? WHERE id = ? AND store_id = ?",
                 (status_limpo, agora, order_id, store_id),
             )
 
-            if status_limpo == "cancelado":
-                return (
-                    True,
-                    f"Pedido #{pedido.external_order_id} cancelado e estoque estornado automaticamente com rastreabilidade!",
-                )
-
+        if status_limpo == "cancelado":
+            from app.services.sync_engine import SyncEngine
+            SyncEngine.disparar_se_auto(store_id)
             return (
                 True,
-                f"Status do pedido #{pedido.external_order_id} atualizado para '{VALID_STATUSES[status_limpo]}'.",
+                f"Pedido #{pedido.external_order_id} cancelado e estoque estornado automaticamente com rastreabilidade!",
             )
+
+        return (
+            True,
+            f"Status do pedido #{pedido.external_order_id} atualizado para '{VALID_STATUSES[status_limpo]}'.",
+        )
 
     @classmethod
     def _construir_filtros(cls, store_id: int, busca: str = None, channel: str = None, status: str = None):

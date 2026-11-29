@@ -1,44 +1,96 @@
 {% extends 'layouts/base.html' %}
-{% block title %}Acessar Conta - Stoppa Core{% endblock %}
+{% block title %}Entrar na Conta - Stoppa Core{% endblock %}
+
+{% block meta %}
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+{% endblock %}
 
 {% block body %}
 <div class="auth-page">
-    <div class="auth-container">
+    <div class="auth-split-shell">
+        <!-- Painel Visual WebGL 3D Interativo (Substitui Imagem Estática) -->
+        <aside class="auth-visual-panel">
+            <div class="auth-visual-top auth-visual-top-row" data-auth-stagger>
+                <span class="auth-visual-eyebrow">
+                    <span class="auth-live-dot" aria-hidden="true"></span>
+                    Núcleo 3D · Tempo Real
+                </span>
+                <span class="auth-progress-pill" id="auth-3d-state">Arraste em 360°</span>
+            </div>
+
+            <div class="auth-3d-viewport"
+                 id="auth-3d-stage"
+                 data-auth-scene="login"
+                 title="Arraste para girar o núcleo 3D em 360°">
+                <canvas id="auth-3d-canvas" aria-label="Escultura 3D interativa de sincronização multicanal"></canvas>
+                <div class="auth-3d-tooltip" id="auth-3d-tooltip" hidden></div>
+            </div>
+
+            <div class="auth-visual-bottom" data-auth-stagger>
+                <h2 class="auth-visual-quote">Um único estoque físico girando nas suas 6 lojas.</h2>
+                <p class="auth-visual-desc">Baixa automática a cada pedido confirmado, proteção da última unidade e auditoria completa por colaborador.</p>
+                <div class="auth-visual-channels" role="group" aria-label="Destacar canal na cena 3D">
+                    <button type="button" class="auth-visual-chip" data-auth-channel="0">AliExpress</button>
+                    <button type="button" class="auth-visual-chip" data-auth-channel="1">Amazon</button>
+                    <button type="button" class="auth-visual-chip" data-auth-channel="2">Mercado Livre</button>
+                    <button type="button" class="auth-visual-chip" data-auth-channel="3">Shein</button>
+                    <button type="button" class="auth-visual-chip" data-auth-channel="4">Shopee</button>
+                    <button type="button" class="auth-visual-chip" data-auth-channel="5">TikTok Shop</button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Formulário Limpo de Acesso -->
         <div class="auth-card">
-            <div class="auth-header">
+            <div class="auth-header" data-auth-stagger>
                 <a href="{{ url_for('main.landing') }}" class="auth-brand-logo-box" title="Voltar à Página Inicial">
-                    <img src="{{ url_for('static', filename='img/brand/stoppacore-dark-V.png') }}" 
-                         alt="Stoppa Core" 
+                    <img src="{{ url_for('static', filename='img/brand/stoppacore-dark-H.png') }}"
+                         alt="Stoppa Core"
                          class="auth-brand-img brand-dark-only">
-                    <img src="{{ url_for('static', filename='img/brand/stoppacore-light-V.png') }}" 
-                         alt="Stoppa Core" 
+                    <img src="{{ url_for('static', filename='img/brand/stoppacore-light-H.png') }}"
+                         alt="Stoppa Core"
                          class="auth-brand-img brand-light-only">
                 </a>
-                <h1 class="auth-title">Acessar à Plataforma</h1>
-                <p class="auth-subtitle">Coloque as suas credenciais para o acesso dos seus canais de venda.</p>
+                <h1 class="auth-title">Entrar na sua conta</h1>
+                <p class="auth-subtitle">Acesse seu painel para acompanhar pedidos, equipe e estoque em tempo real.</p>
             </div>
 
             {% include 'partials/_alerts.html' %}
 
             <form method="POST" action="{{ url_for('auth.login') }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <div class="form-group">
+                <div class="form-group" data-auth-stagger>
                     <label for="email">E-mail</label>
                     <input type="email" id="email" name="email" value="{{ form_data.get('email', '') if form_data else '' }}" class="form-control" placeholder="exemplo@loja.com" required autofocus>
                 </div>
 
-                <div class="form-group">
+                <div class="form-group" data-auth-stagger>
                     <label for="password">Senha de Acesso</label>
                     <input type="password" id="password" name="password" class="form-control" placeholder="••••••••" required>
                 </div>
 
-                <button type="submit" class="btn-primary w-100 mb-2">Entrar no Painel</button>
+                <div data-auth-stagger>
+                    <button type="submit" class="btn-primary w-100 mb-2 auth-submit-btn">
+                        <span>Entrar no Painel</span>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                            <polyline points="12 5 19 12 12 19"></polyline>
+                        </svg>
+                    </button>
+                </div>
             </form>
 
-            <div class="auth-footer">
-                Não tem uma conta cadastrada? <a href="{{ url_for('auth.register') }}">Criar Loja</a>
+            <div class="auth-footer" data-auth-stagger>
+                <div>Não tem uma conta cadastrada? <a href="{{ url_for('auth.register') }}">Criar Loja Grátis</a></div>
+                <a href="{{ url_for('main.landing') }}" class="auth-back-home">&larr; Voltar para a página inicial</a>
             </div>
         </div>
     </div>
 </div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer crossorigin="anonymous"></script>
+<script src="{{ url_for('static', filename='js/auth-3d.js') }}" defer></script>
 {% endblock %}

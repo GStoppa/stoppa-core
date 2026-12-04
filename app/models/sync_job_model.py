@@ -1,6 +1,7 @@
-from datetime import datetime, timedelta
+from datetime import timedelta
 from app.database import DatabaseConnection
 from app.models.channel_connection_model import VALID_CHANNEL_MAP
+from app.utils.helpers import utc_now, utc_now_str
 
 
 class SyncJob:
@@ -44,7 +45,7 @@ class SyncJob:
         self.next_retry_at = next_retry_at
         self.last_error = last_error
         self.latency_ms = int(latency_ms) if latency_ms is not None else None
-        agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        agora = utc_now_str()
         self.created_at = created_at or agora
         self.updated_at = updated_at or agora
         self.sku = sku
@@ -101,7 +102,7 @@ class SyncJob:
         tupla (store_id, variant_id, channel, job_type).
         Retorna (job_id, coalescido: bool).
         """
-        agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        agora = utc_now_str()
         canal = (channel or "").strip().lower()
 
         def _exec(c):
@@ -169,8 +170,77 @@ class SyncJob:
             return _exec(conn.cursor())
 
     @classmethod
+    def reservar_lote_para_processamento(
+        cls,
+        store_id: int,
+        limite: int = 50,
+        ignorar_backoff: bool = False,
+    ) -> list:
+        """
+        Reserva atomicamente (BEGIN IMMEDIATE) um lote de jobs prontos, promovendo-os
+        para status='processing' antes de liberá-los ao worker. Isso impede envio duplicado
+        e evita Lost Update quando um novo ajuste chega durante a chamada externa.
+        """
+        agora_dt = utc_now()
+        agora = agora_dt.strftime("%Y-%m-%d %H:%M:%S")
+        corte_orfao = (agora_dt - timedelta(minutes=5)).strftime("%Y-%m-%d %H:%M:%S")
+
+        with DatabaseConnection(immediate=True) as conn:
+            cursor = conn.cursor()
+
+            # Recupera eventuais jobs órfãos presos em 'processing' após queda de processo
+            cursor.execute(
+                """
+                UPDATE sync_jobs
+                SET status = 'failed', next_retry_at = ?, updated_at = ?
+                WHERE store_id = ? AND status = 'processing' AND updated_at <= ?
+                """,
+                (agora, agora, store_id, corte_orfao),
+            )
+
+            if ignorar_backoff:
+                filtro_tempo = "sj.status IN ('pending', 'failed')"
+                params = (store_id, limite)
+            else:
+                filtro_tempo = (
+                    "(sj.status = 'pending' OR (sj.status = 'failed' AND (sj.next_retry_at IS NULL OR sj.next_retry_at <= ?)))"
+                )
+                params = (store_id, agora, limite)
+
+            cursor.execute(
+                f"""
+                SELECT sj.*, pv.sku, p.name AS product_name, cl.external_item_id
+                FROM sync_jobs sj
+                JOIN product_variants pv ON sj.variant_id = pv.id
+                JOIN products p ON pv.product_id = p.id
+                LEFT JOIN channel_listings cl ON sj.listing_id = cl.id
+                WHERE sj.store_id = ? AND {filtro_tempo}
+                ORDER BY sj.id ASC
+                LIMIT ?
+                """,
+                params,
+            )
+            rows = cursor.fetchall()
+            if not rows:
+                return []
+
+            ids = [r["id"] for r in rows]
+            placeholders = ",".join(["?"] * len(ids))
+            cursor.execute(
+                f"UPDATE sync_jobs SET status = 'processing', updated_at = ? WHERE store_id = ? AND id IN ({placeholders})",
+                tuple([agora, store_id] + ids),
+            )
+
+            jobs = []
+            for r in rows:
+                j = cls._from_row(r)
+                j.status = "processing"
+                jobs.append(j)
+            return jobs
+
+    @classmethod
     def buscar_prontos(cls, store_id: int, limite: int = 50, ignorar_backoff: bool = False) -> list:
-        agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        agora = utc_now_str()
         with DatabaseConnection() as conn:
             cursor = conn.cursor()
             if ignorar_backoff:
@@ -199,7 +269,7 @@ class SyncJob:
 
     @classmethod
     def marcar_sucesso(cls, job_id: int, store_id: int, latency_ms: int = 0):
-        agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        agora = utc_now_str()
         with DatabaseConnection(immediate=True) as conn:
             cursor = conn.cursor()
             cursor.execute(
@@ -222,7 +292,7 @@ class SyncJob:
         Incrementa tentativas e aplica backoff exponencial (2^attempts segundos).
         Se atingir max_attempts, move para 'dead_letter'. Retorna o novo status.
         """
-        agora_dt = datetime.now()
+        agora_dt = utc_now()
         agora = agora_dt.strftime("%Y-%m-%d %H:%M:%S")
         with DatabaseConnection(immediate=True) as conn:
             cursor = conn.cursor()
@@ -271,7 +341,7 @@ class SyncJob:
 
     @classmethod
     def reativar_para_fila(cls, job_id: int, store_id: int) -> bool:
-        agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        agora = utc_now_str()
         with DatabaseConnection(immediate=True) as conn:
             cursor = conn.cursor()
             cursor.execute(
@@ -373,7 +443,7 @@ class SyncLog:
         latency_ms: int = 0,
         cursor=None,
     ):
-        agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        agora = utc_now_str()
         st = status if status in ("success", "error", "warning", "skipped") else "success"
         dir_ok = direction if direction in ("inbound", "outbound", "internal") else "outbound"
 

@@ -47,6 +47,7 @@
         </div>
     </div>
 
+    {% if variantes %}
     <form method="POST" action="{{ url_for('integration.save_mapping') }}" class="integ-mapping-form">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="integ-form-grid-5">
@@ -92,6 +93,13 @@
             <button type="submit" class="btn-primary">Salvar Vínculo &amp; Sincronizar</button>
         </div>
     </form>
+    {% else %}
+    <div class="empty-state-card" style="margin-top: 0.5rem;">
+        <h3>Nenhum produto ativo no catálogo</h3>
+        <p>Cadastre ao menos um produto com SKU ativo para criar vínculos de anúncios externos nos 6 marketplaces.</p>
+        <a href="{{ url_for('product.create_product') }}" class="btn-primary mt-1">+ Cadastrar Primeiro Produto</a>
+    </div>
+    {% endif %}
 </section>
 
 <section class="integ-panel-card">
@@ -119,6 +127,7 @@
                     <th>Canal</th>
                     <th>Produto / SKU Interno</th>
                     <th>Anúncio / SKU Externo</th>
+                    <th>Preço Canal</th>
                     <th>Físico / Buffer</th>
                     <th>Saldo Efetivo vs Remoto</th>
                     <th>Status</th>
@@ -141,6 +150,15 @@
                         <td>
                             <div><code>{{ item.external_item_id }}</code></div>
                             <small class="text-muted">SKU Ext: {{ item.external_sku or item.sku }}</small>
+                        </td>
+                        <td>
+                            {% if item.price_override is not none %}
+                                <strong>{{ item.price_override | currency }}</strong>
+                                <small class="text-muted d-block">Específico</small>
+                            {% else %}
+                                <span>{{ item.base_price | currency }}</span>
+                                <small class="text-muted d-block">Preço base</small>
+                            {% endif %}
                         </td>
                         <td>
                             <span>{{ item.physical_stock }} un</span>
@@ -192,7 +210,7 @@
                     </tr>
                 {% else %}
                     <tr>
-                        <td colspan="7" class="text-center text-muted py-4">
+                        <td colspan="8" class="text-center text-muted py-4">
                             Nenhum anúncio vinculado encontrado. Use o formulário acima ou clique em "Auto-Vincular por SKU".
                         </td>
                     </tr>
@@ -200,6 +218,23 @@
             </tbody>
         </table>
     </div>
+
+    {% if total_paginas is defined and total_paginas > 1 %}
+        <div class="pagination-bar" style="padding: 1rem 1.25rem;">
+            <div>Mostrando página <strong>{{ pagina }}</strong> de <strong>{{ total_paginas }}</strong> (Total: {{ total_listings }} vínculos)</div>
+            <div class="pagination-controls">
+                <a href="{{ url_for('integration.mappings', page=pagina-1, q=busca or None, channel=selected_channel or None, drift='1' if only_drift else None) }}" class="page-link {% if pagina == 1 %}is-disabled{% endif %}">Anterior</a>
+                {% for p in range(1, total_paginas + 1) %}
+                    {% if p == 1 or p == total_paginas or (p >= pagina - 2 and p <= pagina + 2) %}
+                        <a href="{{ url_for('integration.mappings', page=p, q=busca or None, channel=selected_channel or None, drift='1' if only_drift else None) }}" class="page-link {% if p == pagina %}is-active{% endif %}">{{ p }}</a>
+                    {% elif p == pagina - 3 or p == pagina + 3 %}
+                        <span class="page-link is-disabled" style="border: none; background: transparent;">...</span>
+                    {% endif %}
+                {% endfor %}
+                <a href="{{ url_for('integration.mappings', page=pagina+1, q=busca or None, channel=selected_channel or None, drift='1' if only_drift else None) }}" class="page-link {% if pagina == total_paginas %}is-disabled{% endif %}">Próxima</a>
+            </div>
+        </div>
+    {% endif %}
 </section>
 {% endblock %}
 

@@ -1,5 +1,5 @@
-from datetime import datetime
 from app.database import DatabaseConnection
+from app.utils.helpers import utc_now_str
 
 class Category:
     def __init__(self, store_id: int, name: str, id: int = None, 
@@ -7,7 +7,7 @@ class Category:
         self.id = id
         self.store_id = store_id
         self.name = name.strip() if name else ""
-        self.created_at = created_at or datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        self.created_at = created_at or utc_now_str()
         self.total_produtos = total_produtos
 
     def salvar(self, cursor=None):

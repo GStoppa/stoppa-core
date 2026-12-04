@@ -1,6 +1,6 @@
-from datetime import datetime
 from app.database import DatabaseConnection
 from app.utils.crypto import encrypt_secret, decrypt_secret, mask_secret, VaultDecryptionError
+from app.utils.helpers import utc_now_str
 
 ORDERED_CHANNELS = (
     ("aliexpress", "AliExpress"),
@@ -64,7 +64,7 @@ class ChannelConnection:
         self.last_sync_at = last_sync_at
         self.last_reconciled_at = last_reconciled_at
         self.last_error = last_error
-        agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        agora = utc_now_str()
         self.created_at = created_at or agora
         self.updated_at = updated_at or agora
 
@@ -142,7 +142,7 @@ class ChannelConnection:
 
             c.execute("SELECT channel FROM channel_connections WHERE store_id = ?", (store_id,))
             existentes = {r["channel"] for r in c.fetchall()}
-            agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            agora = utc_now_str()
 
             for code, _ in ORDERED_CHANNELS:
                 if code in existentes:
@@ -152,7 +152,7 @@ class ChannelConnection:
                 status_inicial = "connected" if seller_val else "disconnected"
                 c.execute(
                     """
-                    INSERT INTO channel_connections (
+                    INSERT OR IGNORE INTO channel_connections (
                         store_id, channel, mode, status, seller_external_id,
                         auto_sync_stock, sandbox_fail_rate, sandbox_latency_ms,
                         created_at, updated_at
@@ -186,8 +186,19 @@ class ChannelConnection:
         if canal not in VALID_CHANNEL_MAP:
             return None
 
-        def _exec(c):
-            cls.garantir_conexoes_padrao(store_id, cursor=c)
+        if cursor:
+            cls.garantir_conexoes_padrao(store_id, cursor=cursor)
+            cursor.execute(
+                "SELECT * FROM channel_connections WHERE store_id = ? AND channel = ?",
+                (store_id, canal),
+            )
+            row = cursor.fetchone()
+            return cls._from_row(row) if row else None
+
+        # Garante registros em transação IMMEDIATE separada antes da leitura (evita upgrade de lock DEFERRED -> SQLITE_BUSY)
+        cls.garantir_conexoes_padrao(store_id)
+        with DatabaseConnection() as conn:
+            c = conn.cursor()
             c.execute(
                 "SELECT * FROM channel_connections WHERE store_id = ? AND channel = ?",
                 (store_id, canal),
@@ -195,11 +206,49 @@ class ChannelConnection:
             row = c.fetchone()
             return cls._from_row(row) if row else None
 
-        if cursor:
-            return _exec(cursor)
+    @classmethod
+    def sincronizar_da_loja(cls, store_id: int, canais_por_coluna: dict, cursor=None):
+        """
+        Sincroniza bidirecionalmente os Seller/Shop IDs salvos em /store/settings
+        para a tabela channel_connections dentro da mesma transação.
+        """
+        agora = utc_now_str()
+        col_to_channel = {col: ch for ch, col in STORE_COLUMN_BY_CHANNEL.items()}
 
-        with DatabaseConnection() as conn:
-            return _exec(conn.cursor())
+        def _exec(c):
+            cls.garantir_conexoes_padrao(store_id, cursor=c)
+            for col, valor in canais_por_coluna.items():
+                canal = col_to_channel.get(col)
+                if not canal:
+                    continue
+                seller_limpo = (valor or "").strip()
+                c.execute(
+                    "SELECT status FROM channel_connections WHERE store_id = ? AND channel = ?",
+                    (store_id, canal),
+                )
+                row = c.fetchone()
+                status_atual = row["status"] if row else "disconnected"
+                if not seller_limpo:
+                    novo_status = "disconnected"
+                elif status_atual == "disconnected":
+                    novo_status = "connected"
+                else:
+                    novo_status = status_atual
+
+                c.execute(
+                    """
+                    UPDATE channel_connections
+                    SET seller_external_id = ?, status = ?, updated_at = ?
+                    WHERE store_id = ? AND channel = ?
+                    """,
+                    (seller_limpo or None, novo_status, agora, store_id, canal),
+                )
+
+        if cursor:
+            _exec(cursor)
+            return
+        with DatabaseConnection(immediate=True) as conn:
+            _exec(conn.cursor())
 
     @classmethod
     def salvar_configuracao(
@@ -215,6 +264,7 @@ class ChannelConnection:
         auto_sync_stock: bool = True,
         sandbox_fail_rate: float = 0.0,
         sandbox_latency_ms: int = 45,
+        allow_credentials: bool = True,
     ):
         canal = (channel or "").strip().lower()
         if canal not in VALID_CHANNEL_MAP:
@@ -222,29 +272,56 @@ class ChannelConnection:
         modo = mode if mode in VALID_MODES else "sandbox"
         taxa_falha = max(0.0, min(1.0, float(sandbox_fail_rate or 0.0)))
         latencia = max(0, min(5000, int(sandbox_latency_ms if sandbox_latency_ms is not None else 45)))
-        agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        agora = utc_now_str()
 
         with DatabaseConnection(immediate=True) as conn:
             cursor = conn.cursor()
             atual = cls.buscar_por_canal(store_id, canal, cursor=cursor)
+            col_store = STORE_COLUMN_BY_CHANNEL[canal]
 
-            seller_limpo = (
-                seller_external_id.strip()
-                if seller_external_id is not None
-                else (atual.seller_external_id if atual else "")
-            )
+            if allow_credentials:
+                seller_limpo = (
+                    seller_external_id.strip()
+                    if seller_external_id is not None
+                    else (atual.seller_external_id if atual else "")
+                )
 
-            enc_access = atual.encrypted_access_token if atual else ""
-            if access_token is not None and access_token.strip() != "":
-                enc_access = encrypt_secret(access_token.strip())
+                # Validação estrita de unicidade multi-tenant (case-insensitive) em stores e channel_connections
+                if seller_limpo:
+                    cursor.execute(
+                        f"SELECT id FROM stores WHERE LOWER(TRIM({col_store})) = LOWER(?) AND id != ?",
+                        (seller_limpo, store_id),
+                    )
+                    conflito_store = cursor.fetchone()
+                    cursor.execute(
+                        """
+                        SELECT store_id FROM channel_connections
+                        WHERE channel = ? AND LOWER(TRIM(seller_external_id)) = LOWER(?) AND store_id != ?
+                        """,
+                        (canal, seller_limpo, store_id),
+                    )
+                    conflito_conn = cursor.fetchone()
+                    if conflito_store or conflito_conn:
+                        raise ValueError(
+                            f"O identificador '{seller_limpo}' de {VALID_CHANNEL_MAP[canal]} já está vinculado a outra loja cadastrada."
+                        )
 
-            enc_refresh = atual.encrypted_refresh_token if atual else ""
-            if refresh_token is not None and refresh_token.strip() != "":
-                enc_refresh = encrypt_secret(refresh_token.strip())
+                enc_access = atual.encrypted_access_token if atual else ""
+                if access_token is not None and access_token.strip() != "":
+                    enc_access = encrypt_secret(access_token.strip())
 
-            enc_secret = atual.encrypted_api_secret if atual else ""
-            if api_secret is not None and api_secret.strip() != "":
-                enc_secret = encrypt_secret(api_secret.strip())
+                enc_refresh = atual.encrypted_refresh_token if atual else ""
+                if refresh_token is not None and refresh_token.strip() != "":
+                    enc_refresh = encrypt_secret(refresh_token.strip())
+
+                enc_secret = atual.encrypted_api_secret if atual else ""
+                if api_secret is not None and api_secret.strip() != "":
+                    enc_secret = encrypt_secret(api_secret.strip())
+            else:
+                seller_limpo = atual.seller_external_id if atual else ""
+                enc_access = atual.encrypted_access_token if atual else ""
+                enc_refresh = atual.encrypted_refresh_token if atual else ""
+                enc_secret = atual.encrypted_api_secret if atual else ""
 
             novo_status = status if status in VALID_CONN_STATUSES else (atual.status if atual else "disconnected")
 
@@ -279,13 +356,7 @@ class ChannelConnection:
                 ),
             )
 
-            # Mantém coluna correspondente em stores sincronizada para webhooks recebidos
-            col_store = STORE_COLUMN_BY_CHANNEL[canal]
-            cursor.execute(
-                f"SELECT id FROM stores WHERE {col_store} = ? AND id != ?",
-                (seller_limpo, store_id),
-            )
-            if not seller_limpo or cursor.fetchone() is None:
+            if allow_credentials:
                 cursor.execute(
                     f"UPDATE stores SET {col_store} = ? WHERE id = ?",
                     (seller_limpo or None, store_id),
@@ -302,7 +373,7 @@ class ChannelConnection:
         mensagem_erro: str = None,
         cursor=None,
     ):
-        agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        agora = utc_now_str()
         novo_status = "connected" if sucesso else "error"
 
         def _exec(c):

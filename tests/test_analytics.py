@@ -208,7 +208,7 @@ class DashboardAnalyticsTestSuite(unittest.TestCase):
         own_client = self.app.test_client()
         login_html2 = own_client.get("/auth/login").get_data(as_text=True)
         csrf_own = re.search(r'name="csrf_token"[^>]*value="([^"]+)"', login_html2).group(1)
-        own_client.post("/auth/login", data={"csrf_token": csrf_own, "email": "admin@shopee.com", "password": "admin"})
+        own_client.post("/auth/login", data={"csrf_token": csrf_own, "email": "admin@shopee.com", "password": "admin123"})
 
         r_own_welcome = own_client.get("/welcome")
         self.assertEqual(r_own_welcome.status_code, 200)

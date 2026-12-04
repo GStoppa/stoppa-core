@@ -24,7 +24,6 @@ class DatabaseConnection:
         self.conn.row_factory = sqlite3.Row
         self.conn.execute("PRAGMA foreign_keys = ON;")
         self.conn.execute("PRAGMA busy_timeout = 15000;")
-        self.conn.execute("PRAGMA journal_mode = WAL;")
         self.conn.execute("PRAGMA synchronous = NORMAL;")
         if self.immediate:
             self.conn.execute("BEGIN IMMEDIATE;")
@@ -34,10 +33,11 @@ class DatabaseConnection:
         if self.conn:
             try:
                 if self.immediate:
-                    if exc_type is None:
-                        self.conn.execute("COMMIT;")
-                    else:
-                        self.conn.execute("ROLLBACK;")
+                    if self.conn.in_transaction:
+                        if exc_type is None:
+                            self.conn.execute("COMMIT;")
+                        else:
+                            self.conn.execute("ROLLBACK;")
                 else:
                     if exc_type is None:
                         self.conn.commit()

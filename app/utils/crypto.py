@@ -20,11 +20,16 @@ def _obter_chave_mestra(secret_key: str = None) -> str:
     if secret_key and str(secret_key).strip():
         return str(secret_key).strip()
     try:
+        vault_key = current_app.config.get("VAULT_MASTER_KEY")
+        if vault_key and str(vault_key).strip():
+            return str(vault_key).strip()
         cfg_key = current_app.config.get("SECRET_KEY")
         if cfg_key:
             return str(cfg_key)
     except RuntimeError:
         pass
+    if getattr(Config, "VAULT_MASTER_KEY", None):
+        return str(Config.VAULT_MASTER_KEY)
     return str(Config.SECRET_KEY)
 
 

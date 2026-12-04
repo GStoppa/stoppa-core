@@ -9,6 +9,7 @@
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
         <!-- Bloco 1: Dados Cadastrais da Empresa -->
+        {% set fd = form_data if form_data is defined and form_data else {} %}
         <div class="content-box mb-3">
             <span class="overview-eyebrow">Identidade da Operação</span>
             <h2>Dados da Empresa</h2>
@@ -16,23 +17,23 @@
 
             <div class="form-group">
                 <label for="name">Nome Fantasia da Loja *</label>
-                <input type="text" id="name" name="name" value="{{ store.name if store else '' }}" class="form-control" placeholder="Ex: Minha Loja Matriz" required>
+                <input type="text" id="name" name="name" value="{{ fd.get('name', store.name if store else '') }}" class="form-control" placeholder="Ex: Minha Loja Matriz" required>
             </div>
 
             <div class="form-grid-2">
                 <div class="form-group">
                     <label for="document">CNPJ ou CPF</label>
-                    <input type="text" id="document" name="document" value="{{ store.document if store else '' }}" class="form-control" placeholder="00.000.000/0001-00">
+                    <input type="text" id="document" name="document" value="{{ fd.get('document', store.document if store and store.document else '') }}" class="form-control" placeholder="00.000.000/0001-00">
                 </div>
                 <div class="form-group">
                     <label for="phone">Telefone / WhatsApp</label>
-                    <input type="text" id="phone" name="phone" value="{{ store.phone if store else '' }}" class="form-control" placeholder="(11) 99999-9999">
+                    <input type="text" id="phone" name="phone" value="{{ fd.get('phone', store.phone if store and store.phone else '') }}" class="form-control" placeholder="(11) 99999-9999">
                 </div>
             </div>
 
             <div class="form-group">
                 <label for="address">Endereço Completo</label>
-                <input type="text" id="address" name="address" value="{{ store.address if store else '' }}" class="form-control" placeholder="Rua, Número, Bairro, Cidade - UF">
+                <input type="text" id="address" name="address" value="{{ fd.get('address', store.address if store and store.address else '') }}" class="form-control" placeholder="Rua, Número, Bairro, Cidade - UF">
             </div>
 
             <div class="form-group mb-1">
@@ -74,18 +75,45 @@
                     </p>
                 </div>
                 <div>
-                    {% set canais_ativos = 0 %}
-                    {% if store and store.shopee_shop_id %}{% set canais_ativos = canais_ativos + 1 %}{% endif %}
-                    {% if store and store.ml_user_id %}{% set canais_ativos = canais_ativos + 1 %}{% endif %}
-                    {% if store and store.tiktok_shop_id %}{% set canais_ativos = canais_ativos + 1 %}{% endif %}
-                    {% if store and store.aliexpress_seller_id %}{% set canais_ativos = canais_ativos + 1 %}{% endif %}
-                    {% if store and store.amazon_seller_id %}{% set canais_ativos = canais_ativos + 1 %}{% endif %}
-                    {% if store and store.shein_seller_id %}{% set canais_ativos = canais_ativos + 1 %}{% endif %}
-                    <span class="badge-status {% if canais_ativos > 0 %}sync{% else %}warning{% endif %}">
-                        {{ canais_ativos }}/6 Canais Ativos
+                    {% set cm = conn_map if conn_map is defined and conn_map else {} %}
+                    {% set ns = namespace(ativos=0) %}
+                    {% for ch_code, ch_val in [
+                        ('aliexpress', store.aliexpress_seller_id if store else ''),
+                        ('amazon', store.amazon_seller_id if store else ''),
+                        ('mercadolivre', store.ml_user_id if store else ''),
+                        ('shein', store.shein_seller_id if store else ''),
+                        ('shopee', store.shopee_shop_id if store else ''),
+                        ('tiktok', store.tiktok_shop_id if store else '')
+                    ] %}
+                        {% set ch_conn = cm.get(ch_code) %}
+                        {% if (ch_conn and ch_conn.status == 'connected') or (not cm and ch_val) %}
+                            {% set ns.ativos = ns.ativos + 1 %}
+                        {% endif %}
+                    {% endfor %}
+                    <span class="badge-status {% if ns.ativos > 0 %}sync{% else %}warning{% endif %}">
+                        {{ ns.ativos }}/6 Canais Ativos
                     </span>
                 </div>
             </div>
+
+            {% macro channel_badge(ch_code, fallback_val) %}
+                {% set ch_conn = cm.get(ch_code) %}
+                {% if ch_conn %}
+                    {% if ch_conn.status == 'connected' %}
+                        <span class="badge-status sync">Conectado</span>
+                    {% elif ch_conn.status == 'error' %}
+                        <span class="badge-status danger">Erro de Conexão</span>
+                    {% elif fallback_val %}
+                        <span class="badge-status warning">Desconectado</span>
+                    {% else %}
+                        <span class="badge-status warning">Pendente</span>
+                    {% endif %}
+                {% else %}
+                    <span class="badge-status {% if fallback_val %}sync{% else %}warning{% endif %}">
+                        {% if fallback_val %}Conectado{% else %}Pendente{% endif %}
+                    </span>
+                {% endif %}
+            {% endmacro %}
 
             <div class="channels-integration-list">
                 <!-- Canal 1: AliExpress -->
@@ -100,9 +128,7 @@
                                 <span class="channel-desc">Sincronização de pedidos e saldo</span>
                             </div>
                         </div>
-                        <span class="badge-status {% if store and store.aliexpress_seller_id %}sync{% else %}warning{% endif %}">
-                            {% if store and store.aliexpress_seller_id %}Conectado{% else %}Pendente{% endif %}
-                        </span>
+                        {{ channel_badge('aliexpress', store.aliexpress_seller_id if store else '') }}
                     </div>
                     <div class="form-group mb-0">
                         <label for="aliexpress_seller_id" style="font-size: 0.78rem;">Identificador da Loja (AliExpress)</label>
@@ -122,9 +148,7 @@
                                 <span class="channel-desc">Sincronização de pedidos e saldo</span>
                             </div>
                         </div>
-                        <span class="badge-status {% if store and store.amazon_seller_id %}sync{% else %}warning{% endif %}">
-                            {% if store and store.amazon_seller_id %}Conectado{% else %}Pendente{% endif %}
-                        </span>
+                        {{ channel_badge('amazon', store.amazon_seller_id if store else '') }}
                     </div>
                     <div class="form-group mb-0">
                         <label for="amazon_seller_id" style="font-size: 0.78rem;">Identificador da Loja (Amazon)</label>
@@ -144,9 +168,7 @@
                                 <span class="channel-desc">Sincronização de pedidos e saldo</span>
                             </div>
                         </div>
-                        <span class="badge-status {% if store and store.ml_user_id %}sync{% else %}warning{% endif %}">
-                            {% if store and store.ml_user_id %}Conectado{% else %}Pendente{% endif %}
-                        </span>
+                        {{ channel_badge('mercadolivre', store.ml_user_id if store else '') }}
                     </div>
                     <div class="form-group mb-0">
                         <label for="ml_user_id" style="font-size: 0.78rem;">Identificador da Conta (Mercado Livre)</label>
@@ -166,9 +188,7 @@
                                 <span class="channel-desc">Sincronização de pedidos e saldo</span>
                             </div>
                         </div>
-                        <span class="badge-status {% if store and store.shein_seller_id %}sync{% else %}warning{% endif %}">
-                            {% if store and store.shein_seller_id %}Conectado{% else %}Pendente{% endif %}
-                        </span>
+                        {{ channel_badge('shein', store.shein_seller_id if store else '') }}
                     </div>
                     <div class="form-group mb-0">
                         <label for="shein_seller_id" style="font-size: 0.78rem;">Identificador da Loja (Shein)</label>
@@ -188,9 +208,7 @@
                                 <span class="channel-desc">Sincronização de pedidos e saldo</span>
                             </div>
                         </div>
-                        <span class="badge-status {% if store and store.shopee_shop_id %}sync{% else %}warning{% endif %}">
-                            {% if store and store.shopee_shop_id %}Conectado{% else %}Pendente{% endif %}
-                        </span>
+                        {{ channel_badge('shopee', store.shopee_shop_id if store else '') }}
                     </div>
                     <div class="form-group mb-0">
                         <label for="shopee_shop_id" style="font-size: 0.78rem;">Identificador da Loja (Shopee)</label>
@@ -210,9 +228,7 @@
                                 <span class="channel-desc">Sincronização de pedidos e saldo</span>
                             </div>
                         </div>
-                        <span class="badge-status {% if store and store.tiktok_shop_id %}sync{% else %}warning{% endif %}">
-                            {% if store and store.tiktok_shop_id %}Conectado{% else %}Pendente{% endif %}
-                        </span>
+                        {{ channel_badge('tiktok', store.tiktok_shop_id if store else '') }}
                     </div>
                     <div class="form-group mb-0">
                         <label for="tiktok_shop_id" style="font-size: 0.78rem;">Identificador da Loja (TikTok Shop)</label>

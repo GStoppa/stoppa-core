@@ -1,6 +1,5 @@
-from datetime import datetime
 from app.database import DatabaseConnection
-from app.utils.helpers import escapar_like
+from app.utils.helpers import escapar_like, utc_now_str
 
 class StockMovement:
     def __init__(self, variant_id: int, movement_type: str, quantity: int, 
@@ -17,7 +16,7 @@ class StockMovement:
         self.previous_stock = previous_stock
         self.resulting_stock = resulting_stock
         self.reason = reason
-        self.created_at = created_at or datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        self.created_at = created_at or utc_now_str()
         self.user_name = user_name
         self.variant_sku = variant_sku
         self.variant_name = variant_name

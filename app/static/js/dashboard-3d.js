@@ -656,7 +656,22 @@
         function rebuildBars(payload) {
             currentPayload = payload;
             while (barsGroup.children.length > 0) {
-                barsGroup.remove(barsGroup.children[0]);
+                const child = barsGroup.children[0];
+                child.traverse(function (obj) {
+                    if (obj.geometry && typeof obj.geometry.dispose === "function") {
+                        obj.geometry.dispose();
+                    }
+                    if (obj.material) {
+                        if (Array.isArray(obj.material)) {
+                            obj.material.forEach(function (m) {
+                                if (m && typeof m.dispose === "function") m.dispose();
+                            });
+                        } else if (typeof obj.material.dispose === "function") {
+                            obj.material.dispose();
+                        }
+                    }
+                });
+                barsGroup.remove(child);
             }
             barItems = [];
             pickTargets = [];
@@ -840,9 +855,13 @@
         if (typeof window.THREE === "undefined") return;
         if (!hubController) {
             hubController = initHub3DStage(window.THREE, initialData);
+        } else {
+            hubController.update(initialData);
         }
         if (!catController) {
             catController = initCategories3DStage(window.THREE, initialData);
+        } else {
+            catController.update(initialData);
         }
     };
 

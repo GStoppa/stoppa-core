@@ -1,6 +1,18 @@
 from app.integrations.sandbox_connector import SandboxChannelConnector
 
 
+def _extract_amount(raw_price):
+    val = raw_price
+    if isinstance(raw_price, dict):
+        val = raw_price.get("Amount") if "Amount" in raw_price else raw_price.get("amount")
+    if val is None or isinstance(val, bool):
+        return None
+    try:
+        return round(float(str(val).strip().replace(",", ".")), 2)
+    except (ValueError, TypeError):
+        return val
+
+
 class AliExpressConnector(SandboxChannelConnector):
     channel_code = "aliexpress"
     channel_name = "AliExpress"
@@ -14,8 +26,9 @@ class AliExpressConnector(SandboxChannelConnector):
             base["items"] = [
                 {
                     "sku": it.get("sku_code"),
+                    "external_item_id": str(it["product_id"]) if it.get("product_id") is not None else None,
                     "quantity": it.get("product_count", 1),
-                    "unit_price": it.get("product_price"),
+                    "unit_price": _extract_amount(it.get("product_price")),
                 }
                 for it in payload["child_order_list"]
             ]
@@ -35,8 +48,9 @@ class AmazonConnector(SandboxChannelConnector):
             base["items"] = [
                 {
                     "sku": it.get("SellerSKU"),
+                    "external_item_id": str(it["ASIN"]) if it.get("ASIN") is not None else None,
                     "quantity": it.get("QuantityOrdered", 1),
-                    "unit_price": it.get("ItemPrice"),
+                    "unit_price": _extract_amount(it.get("ItemPrice")),
                 }
                 for it in payload["OrderItems"]
             ]
@@ -56,14 +70,18 @@ class MercadoLivreConnector(SandboxChannelConnector):
         if buyer.get("nickname") and not payload.get("customer_name"):
             base["customer_name"] = buyer["nickname"]
         if not base["items"] and isinstance(payload.get("order_items"), list):
-            base["items"] = [
-                {
-                    "sku": (it.get("item") or {}).get("seller_sku") or it.get("sku"),
-                    "quantity": it.get("quantity", 1),
-                    "unit_price": it.get("unit_price"),
-                }
-                for it in payload["order_items"]
-            ]
+            items = []
+            for it in payload["order_items"]:
+                item_obj = it.get("item") if isinstance(it.get("item"), dict) else {}
+                items.append(
+                    {
+                        "sku": item_obj.get("seller_sku") or it.get("sku"),
+                        "external_item_id": str(item_obj["id"]) if item_obj.get("id") is not None else None,
+                        "quantity": it.get("quantity", 1),
+                        "unit_price": _extract_amount(it.get("unit_price")),
+                    }
+                )
+            base["items"] = items
         return base
 
 
@@ -80,8 +98,9 @@ class SheinConnector(SandboxChannelConnector):
             base["items"] = [
                 {
                     "sku": it.get("sellerSku"),
+                    "external_item_id": str(it["goodsSn"]) if it.get("goodsSn") is not None else None,
                     "quantity": it.get("goodsNum", 1),
-                    "unit_price": it.get("sellerCurrencyPrice"),
+                    "unit_price": _extract_amount(it.get("sellerCurrencyPrice")),
                 }
                 for it in payload["orderGoodsInfoList"]
             ]
@@ -99,8 +118,9 @@ class ShopeeConnector(SandboxChannelConnector):
             base["items"] = [
                 {
                     "sku": it.get("model_sku") or it.get("item_sku"),
+                    "external_item_id": str(it["item_id"]) if it.get("item_id") is not None else None,
                     "quantity": it.get("model_quantity_purchased", 1),
-                    "unit_price": it.get("model_discounted_price"),
+                    "unit_price": _extract_amount(it.get("model_discounted_price")),
                 }
                 for it in payload["item_list"]
             ]
@@ -118,8 +138,9 @@ class TikTokShopConnector(SandboxChannelConnector):
             base["items"] = [
                 {
                     "sku": it.get("seller_sku"),
+                    "external_item_id": str(it["product_id"]) if it.get("product_id") is not None else None,
                     "quantity": it.get("quantity", 1),
-                    "unit_price": it.get("sale_price"),
+                    "unit_price": _extract_amount(it.get("sale_price")),
                 }
                 for it in payload["line_items"]
             ]

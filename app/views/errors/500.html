@@ -1,0 +1,29 @@
+{% extends 'layouts/base.html' %}
+{% block title %}Erro Interno (500) - Stoppa Core{% endblock %}
+
+{% block body %}
+<div class="auth-page">
+    <div class="auth-container" style="max-width: 500px;">
+        <div class="auth-card auth-card-solo text-center">
+            <div class="error-icon-badge error-badge-danger" aria-hidden="true">
+                <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path>
+                    <path d="M12 9v4"></path>
+                    <path d="M12 17h.01"></path>
+                </svg>
+            </div>
+            <div class="error-code-display">500</div>
+            <h1 class="auth-title">Instabilidade Temporária</h1>
+            <p class="error-desc">
+                Ocorreu um erro interno inesperado ao processar sua solicitação. Nenhuma informação sensível foi comprometida — tente novamente em instantes.
+            </p>
+
+            <div class="auth-actions-row">
+                <a href="{{ url_for('main.welcome') if session.get('user_id') else url_for('main.landing') }}" class="btn-primary">
+                    Voltar ao Início
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

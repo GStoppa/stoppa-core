@@ -170,7 +170,32 @@ document.addEventListener("DOMContentLoaded", () => {
     // 5. Inicialização única dos steppers de estoque presentes no DOM
     inicializarSteppersEstoque(document);
 
-    // 6. Botão "Voltar" sem javascript: inline (tela 403 e utilitários)
+    // 5b. Preview global de upload de imagem (atende /store/settings e /products/* com trava de 2MB)
+    document.addEventListener("change", (e) => {
+        const input = e.target.closest(".file-preview-input");
+        if (!input || !input.files || !input.files[0]) return;
+        const file = input.files[0];
+        if (file.size > 2 * 1024 * 1024) {
+            alert("A imagem selecionada excede o limite máximo de 2MB.");
+            input.value = "";
+            return;
+        }
+        const targetId = input.dataset.previewTarget;
+        const container = targetId ? document.getElementById(targetId) : null;
+        if (!container) return;
+
+        const reader = new FileReader();
+        reader.onload = (re) => {
+            container.innerHTML = "";
+            const img = document.createElement("img");
+            img.src = re.target.result;
+            img.alt = "Preview";
+            container.appendChild(img);
+        };
+        reader.readAsDataURL(file);
+    });
+
+    // 6. Botão "Voltar" desacoplado de inline handlers (tela 403 e utilitários)
     const btnHistoryBack = document.getElementById("btn-history-back");
     if (btnHistoryBack) {
         btnHistoryBack.addEventListener("click", () => {

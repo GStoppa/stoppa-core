@@ -1,6 +1,6 @@
-from datetime import datetime
 from werkzeug.security import generate_password_hash, check_password_hash
 from app.database import DatabaseConnection
+from app.utils.helpers import utc_now_str
 
 class User:
     def __init__(self, name: str, email: str, store_id: int = None, 
@@ -12,7 +12,7 @@ class User:
         self.email = email.strip().lower() if email else ""
         self.password_hash = password_hash
         self.role = role if role in ["owner", "manager", "operator"] else "operator"
-        self.created_at = created_at or datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        self.created_at = created_at or utc_now_str()
 
     def set_password(self, password: str):
         self.password_hash = generate_password_hash(password)

@@ -2825,3 +2825,31 @@ html:not(.has-gsap-scroll) .reveal-item.is-visible {
         animation: none !important;
     }
 }
+
+/* Fallback gracioso para palcos WebGL na Landing Page */
+.webgl-fallback {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: default !important;
+    background:
+        radial-gradient(circle at 50% 45%, rgba(249, 115, 22, 0.16), transparent 68%),
+        var(--sc-surface) !important;
+}
+
+.webgl-fallback canvas {
+    display: none !important;
+}
+
+.webgl-fallback::after {
+    content: "Visualização 3D em modo estático — recursos interativos continuam disponíveis.";
+    max-width: 310px;
+    text-align: center;
+    font-size: 0.8rem;
+    line-height: 1.5;
+    color: var(--sc-text-muted);
+    padding: 0.75rem 1rem;
+    border-radius: var(--sc-radius-md);
+    border: 1px dashed var(--sc-border);
+    background: var(--sc-surface-elevated);
+}

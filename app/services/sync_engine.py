@@ -1,4 +1,3 @@
-from datetime import datetime
 from flask import current_app
 from config import Config
 from app.database import DatabaseConnection
@@ -6,6 +5,7 @@ from app.integrations.registry import get_connector
 from app.models.channel_connection_model import ChannelConnection, VALID_CHANNEL_MAP
 from app.models.channel_listing_model import ChannelListing
 from app.models.sync_job_model import SyncJob, SyncLog
+from app.utils.helpers import utc_now_str
 
 
 class SyncEngine:
@@ -45,7 +45,7 @@ class SyncEngine:
         com auto_sync_stock=1 e enfileira (ou coalesce) os jobs de atualização.
         """
         canal_excluido = (exclude_channel or "").strip().lower() or None
-        agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        agora = utc_now_str()
 
         def _exec(c):
             ChannelConnection.garantir_conexoes_padrao(store_id, cursor=c)
@@ -87,21 +87,21 @@ class SyncEngine:
                     ativo_efetivo,
                 )
 
-                # Canal onde a própria venda se originou: atualiza snapshot esperado quando sem buffer pendente
+                # Canal onde a própria venda se originou: só ajusta snapshot esperado se não havia divergência prévia
                 if canal_excluido and cl["channel"] == canal_excluido and int(cl["stock_buffer"] or 0) == 0:
-                    c.execute(
-                        """
-                        UPDATE channel_listings SET
-                            last_pushed_stock = ?,
-                            remote_stock_snapshot = ?,
-                            sync_status = 'synced',
-                            drift_detected = 0,
-                            last_synced_at = ?,
-                            updated_at = ?
-                        WHERE id = ?
-                        """,
-                        (saldo_alvo, saldo_alvo, agora, agora, cl["id"]),
-                    )
+                    if not int(cl["drift_detected"] or 0):
+                        c.execute(
+                            """
+                            UPDATE channel_listings SET
+                                last_pushed_stock = ?,
+                                remote_stock_snapshot = ?,
+                                sync_status = 'synced',
+                                last_synced_at = ?,
+                                updated_at = ?
+                            WHERE id = ?
+                            """,
+                            (saldo_alvo, saldo_alvo, agora, agora, cl["id"]),
+                        )
                     continue
 
                 if cl["conn_status"] != "connected" or not int(cl["auto_sync_stock"] or 0):
@@ -131,8 +131,88 @@ class SyncEngine:
             return _exec(conn.cursor())
 
     @classmethod
+    def enfileirar_propagacao_preco(
+        cls,
+        store_id: int,
+        variant_id: int,
+        trigger_source: str = "price_change",
+        channel: str = None,
+        cursor=None,
+    ) -> dict:
+        """
+        Enfileira jobs 'price_push' com coalescência para os anúncios ativos da variante
+        em canais conectados sempre que o preço base ou price_override mudar.
+        """
+        canal_filtro = (channel or "").strip().lower() or None
+
+        def _exec(c):
+            ChannelConnection.garantir_conexoes_padrao(store_id, cursor=c)
+            c.execute(
+                """
+                SELECT pv.id, pv.price
+                FROM product_variants pv
+                JOIN products p ON pv.product_id = p.id
+                WHERE pv.id = ? AND p.store_id = ?
+                """,
+                (variant_id, store_id),
+            )
+            v_row = c.fetchone()
+            if not v_row:
+                return {"enqueued": 0, "coalesced": 0}
+
+            sql = """
+                SELECT cl.*, cc.status AS conn_status
+                FROM channel_listings cl
+                JOIN channel_connections cc
+                  ON cc.store_id = cl.store_id AND cc.channel = cl.channel
+                WHERE cl.store_id = ? AND cl.variant_id = ? AND cl.is_active = 1
+            """
+            params = [store_id, variant_id]
+            if canal_filtro:
+                sql += " AND cl.channel = ?"
+                params.append(canal_filtro)
+
+            c.execute(sql, tuple(params))
+            enqueued = 0
+            coalesced = 0
+            base_price = round(float(v_row["price"] or 0.0), 2)
+
+            for cl in c.fetchall():
+                if cl["conn_status"] != "connected":
+                    continue
+                preco_alvo = (
+                    round(float(cl["price_override"]), 2)
+                    if cl["price_override"] is not None
+                    else base_price
+                )
+                _, foi_coalescido = SyncJob.enfileirar_ou_coalescer(
+                    store_id=store_id,
+                    variant_id=variant_id,
+                    channel=cl["channel"],
+                    job_type="price_push",
+                    listing_id=cl["id"],
+                    target_price=preco_alvo,
+                    trigger_source=trigger_source,
+                    cursor=c,
+                )
+                if foi_coalescido:
+                    coalesced += 1
+                else:
+                    enqueued += 1
+
+            return {"enqueued": enqueued, "coalesced": coalesced}
+
+        if cursor:
+            return _exec(cursor)
+
+        with DatabaseConnection(immediate=True) as conn:
+            return _exec(conn.cursor())
+
+    @classmethod
     def processar_fila(cls, store_id: int, limite: int = 50, ignorar_backoff: bool = False) -> dict:
-        prontos = SyncJob.buscar_prontos(store_id, limite=limite, ignorar_backoff=ignorar_backoff)
+        prontos = SyncJob.reservar_lote_para_processamento(
+            store_id, limite=limite, ignorar_backoff=ignorar_backoff
+        )
         resumo = {"processed": 0, "succeeded": 0, "failed": 0, "dead_letter": 0}
 
         for job in prontos:
@@ -182,7 +262,7 @@ class SyncEngine:
                 saldo_alvo = job.target_stock if job.target_stock is not None else listing.effective_stock
                 res = connector.push_stock(listing, saldo_alvo)
 
-            agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            agora = utc_now_str()
             if res.ok:
                 SyncJob.marcar_sucesso(job.id, store_id, latency_ms=res.latency_ms)
                 with DatabaseConnection(immediate=True) as db:
@@ -324,7 +404,7 @@ class SyncEngine:
         canais = [c for c in canais if c and c.status == "connected"]
 
         relatorio = {"checked": 0, "drifts_found": 0, "fixed": 0, "errors": 0}
-        agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        agora = utc_now_str()
 
         for conn_obj in canais:
             connector = get_connector(conn_obj)
@@ -349,18 +429,27 @@ class SyncEngine:
                     )
                     continue
 
-                remoto = int(res.remote_stock if res.remote_stock is not None else 0)
+                remoto = res.remote_stock
                 esperado = listing.effective_stock
-                divergiu = remoto != esperado
+                if remoto is None:
+                    # Anúncio ainda nunca recebeu push nem possui leitura remota confirmada
+                    divergiu = True
+                else:
+                    remoto = int(remoto)
+                    divergiu = remoto != esperado
 
                 with DatabaseConnection(immediate=True) as db:
                     c = db.cursor()
                     c.execute(
                         """
                         UPDATE channel_listings SET
-                            remote_stock_snapshot = ?,
+                            remote_stock_snapshot = COALESCE(?, remote_stock_snapshot),
                             drift_detected = ?,
-                            sync_status = CASE WHEN ? = 1 THEN 'pending' ELSE 'synced' END,
+                            sync_status = CASE
+                                WHEN ? = 1 THEN 'pending'
+                                WHEN sync_status = 'error' THEN 'error'
+                                ELSE 'synced'
+                            END,
                             updated_at = ?
                         WHERE id = ? AND store_id = ?
                         """,

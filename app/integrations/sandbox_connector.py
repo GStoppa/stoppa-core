@@ -1,5 +1,6 @@
 import random
 from app.integrations.base import BaseChannelConnector, ConnectorResult
+from app.utils.crypto import VaultDecryptionError
 
 
 class SandboxChannelConnector(BaseChannelConnector):
@@ -24,7 +25,15 @@ class SandboxChannelConnector(BaseChannelConnector):
 
     def _validate_live_credentials(self) -> ConnectorResult | None:
         seller_id = getattr(self.connection, "seller_external_id", "") or ""
-        token = self.connection.get_access_token() if self.connection else ""
+        try:
+            token = self.connection.get_access_token() if self.connection else ""
+        except VaultDecryptionError:
+            return ConnectorResult(
+                ok=False,
+                message=f"[{self.channel_name}] Falha ao decifrar Access Token no cofre. Salve a credencial novamente.",
+                latency_ms=8,
+                error_code="vault_decryption_error",
+            )
         if not seller_id.strip():
             return ConnectorResult(
                 ok=False,
@@ -77,7 +86,16 @@ class SandboxChannelConnector(BaseChannelConnector):
                 message=f"Token Sandbox renovado para {self.channel_name}.",
                 latency_ms=lat,
             )
-        if not (self.connection.get_refresh_token() or "").strip():
+        try:
+            ref_tok = (self.connection.get_refresh_token() or "").strip()
+        except VaultDecryptionError:
+            return ConnectorResult(
+                ok=False,
+                message=f"[{self.channel_name}] Falha ao decifrar Refresh Token no cofre.",
+                latency_ms=10,
+                error_code="vault_decryption_error",
+            )
+        if not ref_tok:
             return ConnectorResult(
                 ok=False,
                 message=f"[{self.channel_name}] Refresh Token ausente para renovação OAuth.",
@@ -171,10 +189,15 @@ class SandboxChannelConnector(BaseChannelConnector):
 
         remoto = listing.remote_stock_snapshot
         if remoto is None:
-            remoto = (
-                listing.last_pushed_stock
-                if listing.last_pushed_stock is not None
-                else listing.effective_stock
+            remoto = listing.last_pushed_stock
+
+        if remoto is None:
+            return ConnectorResult(
+                ok=True,
+                message=f"Anúncio {listing.external_item_id} em {self.channel_name} ainda sem saldo sincronizado remotamente.",
+                latency_ms=lat,
+                remote_stock=None,
+                payload_summary=f"GET {self.api_base_url}/items/{listing.external_item_id} -> stock=null",
             )
 
         return ConnectorResult(

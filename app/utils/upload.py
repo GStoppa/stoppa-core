@@ -36,33 +36,40 @@ def validar_tamanho_imagem(file, max_bytes: int = None) -> bool:
         return False
 
 
-def validar_cabecalho_imagem(file) -> bool:
+def detectar_formato_imagem(file) -> str | None:
     """
-    Inspeciona a assinatura binária (magic bytes) do cabeçalho do arquivo
-    para assegurar que se trata de uma imagem genuína (PNG, JPEG ou WEBP).
+    Inspeciona os magic bytes do arquivo e retorna 'png', 'jpeg', 'webp' ou None.
     """
     try:
         header = file.read(16)
         if len(header) < 12:
-            return False
+            return None
 
         if header.startswith(b"\x89PNG\r\n\x1a\n"):
-            return True
+            return "png"
 
         if header.startswith(b"\xff\xd8\xff"):
-            return True
+            return "jpeg"
 
         if header.startswith(b"RIFF") and header[8:12] == b"WEBP":
-            return True
+            return "webp"
 
-        return False
+        return None
     except Exception:
-        return False
+        return None
     finally:
         try:
             file.seek(0)
         except Exception:
             pass
+
+
+def validar_cabecalho_imagem(file) -> bool:
+    """
+    Inspeciona a assinatura binária (magic bytes) do cabeçalho do arquivo
+    para assegurar que se trata de uma imagem genuína (PNG, JPEG ou WEBP).
+    """
+    return detectar_formato_imagem(file) is not None
 
 
 def remover_imagem_produto(caminho_relativo: str) -> None:
@@ -101,12 +108,18 @@ def _validar_e_salvar_imagem(file, subpasta: str, prefixo: str, label_erro: str,
             f"O arquivo enviado para {label_erro} excede o limite individual de 2MB ou está vazio."
         )
 
-    if not validar_cabecalho_imagem(file):
+    formato_real = detectar_formato_imagem(file)
+    if not formato_real:
         raise ValueError(
             f"O arquivo enviado para {label_erro} não é uma imagem válida ou está corrompido."
         )
 
     ext = file.filename.rsplit(".", 1)[1].lower()
+    ext_esperada = "jpeg" if ext in ("jpg", "jpeg") else ext
+    if formato_real != ext_esperada:
+        raise ValueError(
+            f"A extensão (.{ext}) de {label_erro} não corresponde ao conteúdo real da imagem ({formato_real.upper()})."
+        )
     timestamp = int(time.time() * 1000)
     token = uuid.uuid4().hex[:6]
     novo_nome = f"{prefixo}_{timestamp}_{token}.{ext}"

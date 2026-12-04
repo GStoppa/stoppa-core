@@ -142,7 +142,12 @@ def create_movement(variant_id):
         return redirect(url_for("stock.variant_history", variant_id=variant_id))
 
     raw_reason = request.form.get("reason", "").strip()
-    motivo = raw_reason if raw_reason else ("Entrada manual" if tipo == "entrada" else "Ajuste manual")
+    motivos_padrao = {
+        "entrada": "Entrada manual",
+        "saida": "Saída manual",
+        "ajuste": "Ajuste manual",
+    }
+    motivo = raw_reason if raw_reason else motivos_padrao[tipo]
 
     try:
         quantidade = parse_inteiro_estrito(

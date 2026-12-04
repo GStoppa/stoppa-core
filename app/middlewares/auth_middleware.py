@@ -1,13 +1,22 @@
+import hashlib
+import hmac
 from functools import wraps
 from flask import session, redirect, url_for, abort, g
 from app.models.user_model import User
 from app.models.store_model import Store
 
 
+def calcular_assinatura_senha(password_hash: str) -> str:
+    if not password_hash:
+        return ""
+    return hashlib.sha256(str(password_hash).encode("utf-8")).hexdigest()[:16]
+
+
 def _carregar_usuario_autenticado():
     """
     Carrega e faz cache do usuário autenticado em flask.g durante a requisição atual,
     evitando consultas duplicadas quando @login_required e @role_required são combinados.
+    Valida também a assinatura do hash de senha para invalidar sessões antigas após troca de senha.
     """
     if hasattr(g, "_auth_checked"):
         return g.current_user
@@ -23,6 +32,14 @@ def _carregar_usuario_autenticado():
     if not user:
         session.clear()
         return None
+
+    esperada = calcular_assinatura_senha(user.password_hash)
+    atual_sig = session.get("pwd_sig")
+    if atual_sig and esperada and not hmac.compare_digest(str(atual_sig), esperada):
+        session.clear()
+        return None
+    if not atual_sig and esperada:
+        session["pwd_sig"] = esperada
 
     session.permanent = True
     session["user_name"] = user.name

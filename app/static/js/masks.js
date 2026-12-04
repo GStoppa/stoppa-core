@@ -54,7 +54,7 @@
 
         // 2. Números inteiros (Estoque inicial, estoque mínimo e quantidades)
         const integerInputs = contexto.querySelectorAll(
-            'input[name*="stock"], input[name^="v_stock_"], input[name^="v_min_"], input[name*="_min_stock"], input[name="quantity"]'
+            'input[name*="stock"]:not([type="checkbox"]):not([type="hidden"]), input[name^="v_stock_"], input[name^="v_min_"], input[name*="_min_stock"], input[name="quantity"]'
         );
         integerInputs.forEach((input) => {
             if (input.dataset.maskConfigured) return;

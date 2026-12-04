@@ -1,7 +1,6 @@
-from datetime import datetime
 from app.database import DatabaseConnection
 from app.models.channel_connection_model import ORDERED_CHANNELS, VALID_CHANNEL_MAP
-from app.utils.helpers import escapar_like
+from app.utils.helpers import escapar_like, utc_now_str
 
 CHANNEL_ITEM_PREFIX = {
     "aliexpress": "ALI-ITEM",
@@ -39,6 +38,7 @@ class ChannelListing:
         product_name: str = None,
         physical_stock: int = None,
         base_price: float = None,
+        product_active: int = 1,
     ):
         self.id = id
         self.store_id = int(store_id)
@@ -50,13 +50,14 @@ class ChannelListing:
         self.price_override = round(float(price_override), 2) if price_override is not None else None
         self.stock_buffer = max(0, int(stock_buffer or 0))
         self.is_active = 1 if int(is_active if is_active is not None else 1) else 0
+        self.product_active = 1 if int(product_active if product_active is not None else 1) else 0
         self.sync_status = sync_status or "pending"
         self.last_pushed_stock = int(last_pushed_stock) if last_pushed_stock is not None else None
         self.remote_stock_snapshot = int(remote_stock_snapshot) if remote_stock_snapshot is not None else None
         self.drift_detected = 1 if int(drift_detected or 0) else 0
         self.last_synced_at = last_synced_at
         self.last_error = last_error
-        agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        agora = utc_now_str()
         self.created_at = created_at or agora
         self.updated_at = updated_at or agora
 
@@ -78,7 +79,8 @@ class ChannelListing:
 
     @property
     def effective_stock(self) -> int:
-        return self.calcular_saldo_efetivo(self.physical_stock, self.stock_buffer, self.is_active)
+        ativo_efetivo = 1 if (self.is_active and self.product_active) else 0
+        return self.calcular_saldo_efetivo(self.physical_stock, self.stock_buffer, ativo_efetivo)
 
     @property
     def effective_price(self) -> float:
@@ -113,6 +115,7 @@ class ChannelListing:
             product_name=row["product_name"] if "product_name" in keys else None,
             physical_stock=row["physical_stock"] if "physical_stock" in keys else None,
             base_price=row["base_price"] if "base_price" in keys else None,
+            product_active=row["product_active"] if "product_active" in keys else 1,
         )
 
     @classmethod
@@ -121,7 +124,7 @@ class ChannelListing:
             c.execute(
                 """
                 SELECT cl.*, pv.sku, pv.variant_name, pv.stock_quantity AS physical_stock,
-                       pv.price AS base_price, p.name AS product_name
+                       pv.price AS base_price, p.name AS product_name, p.is_active AS product_active
                 FROM channel_listings cl
                 JOIN product_variants pv ON cl.variant_id = pv.id
                 JOIN products p ON pv.product_id = p.id
@@ -160,7 +163,7 @@ class ChannelListing:
 
         buffer_int = max(0, int(stock_buffer or 0))
         preco_ov = round(float(price_override), 2) if price_override is not None and str(price_override) != "" else None
-        agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        agora = utc_now_str()
 
         def _exec(c):
             c.execute(
@@ -177,7 +180,23 @@ class ChannelListing:
                 raise ValueError("Variante não encontrada nesta loja.")
 
             ext_sku = (external_sku or "").strip().upper() or v_row["sku"]
+            ext_var_id = external_variation_id.strip() if external_variation_id else None
             ativo_int = 1 if is_active else 0
+
+            # Impede vincular duas variantes distintas ao mesmo anúncio externo no mesmo canal
+            c.execute(
+                """
+                SELECT id FROM channel_listings
+                WHERE store_id = ? AND channel = ? AND external_item_id = ?
+                  AND COALESCE(external_variation_id, '') = COALESCE(?, '')
+                  AND variant_id != ?
+                """,
+                (store_id, canal, ext_item, ext_var_id, variant_id),
+            )
+            if c.fetchone():
+                raise ValueError(
+                    f"O anúncio externo '{ext_item}' já está vinculado a outra variante em {VALID_CHANNEL_MAP[canal]}."
+                )
 
             c.execute(
                 """
@@ -204,7 +223,7 @@ class ChannelListing:
                     """,
                     (
                         ext_item,
-                        external_variation_id.strip() if external_variation_id else None,
+                        ext_var_id,
                         ext_sku,
                         preco_ov,
                         buffer_int,
@@ -216,27 +235,25 @@ class ChannelListing:
                 )
                 listing_id = existente["id"]
             else:
-                saldo_inicial = cls.calcular_saldo_efetivo(v_row["stock_quantity"], buffer_int, ativo_int)
                 c.execute(
                     """
                     INSERT INTO channel_listings (
                         store_id, variant_id, channel, external_item_id, external_variation_id,
                         external_sku, price_override, stock_buffer, is_active, sync_status,
                         remote_stock_snapshot, drift_detected, created_at, updated_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, 0, ?, ?)
                     """,
                     (
                         store_id,
                         variant_id,
                         canal,
                         ext_item,
-                        external_variation_id.strip() if external_variation_id else None,
+                        ext_var_id,
                         ext_sku,
                         preco_ov,
                         buffer_int,
                         ativo_int,
                         "pending" if ativo_int else "paused",
-                        saldo_inicial,
                         agora,
                         agora,
                     ),
@@ -273,7 +290,7 @@ class ChannelListing:
         def _exec(c):
             sql = """
                 SELECT cl.*, pv.sku, pv.variant_name, pv.stock_quantity AS physical_stock,
-                       pv.price AS base_price, p.name AS product_name
+                       pv.price AS base_price, p.name AS product_name, p.is_active AS product_active
                 FROM channel_listings cl
                 JOIN product_variants pv ON cl.variant_id = pv.id
                 JOIN products p ON pv.product_id = p.id
@@ -315,7 +332,7 @@ class ChannelListing:
             c.execute(
                 """
                 SELECT cl.*, pv.sku, pv.variant_name, pv.stock_quantity AS physical_stock,
-                       pv.price AS base_price, p.name AS product_name
+                       pv.price AS base_price, p.name AS product_name, p.is_active AS product_active
                 FROM channel_listings cl
                 JOIN product_variants pv ON cl.variant_id = pv.id
                 JOIN products p ON pv.product_id = p.id
@@ -333,13 +350,16 @@ class ChannelListing:
     @classmethod
     def auto_vincular_por_sku(cls, store_id: int, channels: list = None) -> int:
         """
-        Cria vínculos automáticos por SKU para variantes ativas da loja nos canais conectados
-        (ou nos canais informados) que ainda não possuem anúncio vinculado.
+        Cria vínculos automáticos por SKU como 'pending', enfileira os jobs reais de estoque
+        e dispara o SyncEngine para validar e sincronizar via conectores dos canais conectados.
         """
+        from app.models.sync_job_model import SyncJob
+
         with DatabaseConnection(immediate=True) as conn:
             cursor = conn.cursor()
             if channels:
-                canais_alvo = [ch for ch in channels if ch in VALID_CHANNEL_MAP]
+                lista_canais = [channels] if isinstance(channels, str) else list(channels)
+                canais_alvo = [ch for ch in lista_canais if ch in VALID_CHANNEL_MAP]
             else:
                 cursor.execute(
                     "SELECT channel FROM channel_connections WHERE store_id = ? AND status = 'connected'",
@@ -369,7 +389,7 @@ class ChannelListing:
             existentes = {(r["variant_id"], r["channel"]) for r in cursor.fetchall()}
 
             criados = 0
-            agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            agora = utc_now_str()
             for v in variantes:
                 for ch in canais_alvo:
                     if (v["id"], ch) in existentes:
@@ -383,7 +403,7 @@ class ChannelListing:
                             store_id, variant_id, channel, external_item_id, external_sku,
                             stock_buffer, is_active, sync_status, last_pushed_stock,
                             remote_stock_snapshot, drift_detected, last_synced_at, created_at, updated_at
-                        ) VALUES (?, ?, ?, ?, ?, 0, 1, 'synced', ?, ?, 0, ?, ?, ?)
+                        ) VALUES (?, ?, ?, ?, ?, 0, 1, 'pending', NULL, NULL, 0, NULL, ?, ?)
                         """,
                         (
                             store_id,
@@ -391,15 +411,27 @@ class ChannelListing:
                             ch,
                             ext_item_id,
                             v["sku"],
-                            saldo,
-                            saldo,
-                            agora,
                             agora,
                             agora,
                         ),
                     )
+                    listing_id = cursor.lastrowid
+                    SyncJob.enfileirar_ou_coalescer(
+                        store_id=store_id,
+                        variant_id=v["id"],
+                        channel=ch,
+                        job_type="stock_push",
+                        listing_id=listing_id,
+                        target_stock=saldo,
+                        trigger_source="auto_match",
+                        cursor=cursor,
+                    )
                     criados += 1
-            return criados
+
+        if criados > 0:
+            from app.services.sync_engine import SyncEngine
+            SyncEngine.disparar_se_auto(store_id)
+        return criados
 
     @classmethod
     def simular_divergencia_remota(cls, listing_id: int, store_id: int, novo_saldo_remoto: int) -> bool:
@@ -408,7 +440,7 @@ class ChannelListing:
         feita diretamente no painel do marketplace antes da reconciliação.
         """
         remoto = max(0, int(novo_saldo_remoto))
-        agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        agora = utc_now_str()
         with DatabaseConnection(immediate=True) as conn:
             cursor = conn.cursor()
             cursor.execute(

@@ -1,9 +1,8 @@
 import hmac
-import random
-from datetime import datetime
+import secrets
 from app.database import DatabaseConnection
 from app.models.stock_movement_model import StockMovement
-from app.utils.helpers import escapar_like, parse_float_finito
+from app.utils.helpers import escapar_like, parse_float_finito, utc_now_str, utc_stamp_compact
 
 
 VALID_CHANNELS = {
@@ -132,7 +131,7 @@ class Order:
         updated_at: str = None,
         creator_name: str = None,
     ):
-        agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        agora = utc_now_str()
         self.id = id
         self.store_id = store_id
         self.external_order_id = (external_order_id or "").strip().upper()
@@ -182,8 +181,8 @@ class Order:
     @classmethod
     def gerar_codigo_externo(cls, channel: str) -> str:
         prefix = CHANNEL_PREFIXES.get((channel or "").lower(), "PED")
-        stamp = datetime.now().strftime("%y%m%d%H%M")
-        sufixo = random.randint(1000, 9999)
+        stamp = utc_stamp_compact()
+        sufixo = secrets.token_hex(3).upper()
         return f"{prefix}-{stamp}-{sufixo}"
 
     @classmethod
@@ -199,10 +198,23 @@ class Order:
             return hmac.compare_digest(row["webhook_secret"], provided_secret.strip())
 
     @classmethod
-    def resolver_loja_webhook(cls, channel: str, payload: dict, provided_secret: str = None) -> int:
+    def resolver_loja_webhook(
+        cls,
+        channel: str,
+        payload: dict,
+        provided_secret: str = None,
+        require_secret: bool = True,
+    ) -> int:
         canal = (channel or "").strip().lower()
         if canal not in VALID_CHANNELS:
             raise OrderValidationError(f"Canal '{channel}' não é suportado pelo barramento.")
+
+        msg_auth_generica = (
+            "Credenciais de autenticação de webhook inválidas ou loja não autorizada (cabeçalho 'X-Webhook-Secret')."
+        )
+        if require_secret:
+            if not isinstance(provided_secret, str) or not provided_secret.strip():
+                raise OrderAuthError(msg_auth_generica)
 
         with DatabaseConnection() as conn:
             cursor = conn.cursor()
@@ -219,8 +231,6 @@ class Order:
 
                 cursor.execute("SELECT id, webhook_secret FROM stores WHERE id = ?", (sid,))
                 store_row = cursor.fetchone()
-                if not store_row:
-                    raise OrderNotFoundError(f"Loja com ID {sid} não encontrada.")
             else:
                 coluna_canal = CHANNEL_STORE_COLUMNS[canal]
                 identificador_externo = (
@@ -236,23 +246,17 @@ class Order:
                     )
 
                 cursor.execute(
-                    f"SELECT id, webhook_secret FROM stores WHERE {coluna_canal} = ? LIMIT 1",
+                    f"SELECT id, webhook_secret FROM stores WHERE LOWER(TRIM({coluna_canal})) = LOWER(?) LIMIT 1",
                     (str(identificador_externo).strip(),),
                 )
                 store_row = cursor.fetchone()
-                if not store_row:
-                    raise OrderNotFoundError(
-                        f"Nenhuma loja vinculada ao identificador '{identificador_externo}' para {VALID_CHANNELS[canal]}."
-                    )
 
-            if provided_secret is not None:
-                esperado = store_row["webhook_secret"] or ""
-                if not esperado or not isinstance(provided_secret, str) or not hmac.compare_digest(
-                    esperado, provided_secret.strip()
-                ):
-                    raise OrderAuthError(
-                        "Chave de autenticação de webhook inválida ou ausente (cabeçalho 'X-Webhook-Secret')."
-                    )
+            if require_secret:
+                esperado = (store_row["webhook_secret"] or "") if store_row else ""
+                if not store_row or not esperado or not hmac.compare_digest(esperado, provided_secret.strip()):
+                    raise OrderAuthError(msg_auth_generica)
+            elif not store_row:
+                raise OrderNotFoundError("Loja não localizada para o webhook informado.")
 
             return store_row["id"]
 
@@ -377,7 +381,7 @@ class Order:
             else cls.gerar_codigo_externo(canal)
         )
 
-        agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        agora = utc_now_str()
         canal_nome = VALID_CHANNELS[canal]
 
         with DatabaseConnection(immediate=True) as conn:
@@ -631,7 +635,7 @@ class Order:
         if status_limpo not in VALID_STATUSES:
             return False, "Status de pedido inválido."
 
-        agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        agora = utc_now_str()
 
         with DatabaseConnection(immediate=True) as conn:
             cursor = conn.cursor()
@@ -647,6 +651,21 @@ class Order:
 
             if pedido.status == status_limpo:
                 return True, f"O pedido #{pedido.external_order_id} já está com status '{pedido.status_label}'."
+
+            # Máquina de estados logística: impede regressão de etapas já concluídas ou cancelamento pós-entrega
+            transicoes_permitidas = {
+                "pago": {"separacao", "enviado", "entregue", "cancelado"},
+                "separacao": {"enviado", "entregue", "cancelado"},
+                "enviado": {"entregue", "cancelado"},
+                "entregue": set(),
+                "cancelado": set(),
+            }
+            if status_limpo not in transicoes_permitidas.get(pedido.status, set()):
+                return (
+                    False,
+                    f"Transição de status não permitida: não é possível alterar o pedido #{pedido.external_order_id} "
+                    f"de '{pedido.status_label}' para '{VALID_STATUSES[status_limpo]}'.",
+                )
 
             if status_limpo == "cancelado" and pedido.status != "cancelado":
                 for item in pedido.items:

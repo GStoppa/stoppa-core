@@ -338,12 +338,16 @@ def edit_product(product_id):
             if cat:
                 produto.category_id = cat.id
 
+        was_active = int(produto.is_active or 0)
+        old_prices = {v.id: round(float(v.price or 0.0), 2) for v in produto.variants}
+        old_images = {v.id: v.image_url for v in produto.variants}
+
         produto.description = request.form.get("description", "").strip()
         produto.weight_g = converter_numero(request.form.get("weight_g"), float, 0.0)
         produto.length_cm = converter_numero(request.form.get("length_cm"), float, 0.0)
         produto.width_cm = converter_numero(request.form.get("width_cm"), float, 0.0)
         produto.height_cm = converter_numero(request.form.get("height_cm"), float, 0.0)
-        produto.is_active = converter_numero(request.form.get("is_active"), int, 1)
+        produto.is_active = 1 if request.form.get("is_active") in ("1", 1, True) else 0
 
         # Exclui os IDs das variações deste próprio anúncio da busca externa (permite swap de SKUs)
         ids_proprias = [pv.id for pv in produto.variants if pv.id is not None]
@@ -576,8 +580,34 @@ def edit_product(product_id):
                             reason="Estoque inicial da nova variação",
                         ).salvar(cursor=cursor)
 
+                # Propaga alterações de status (ativo/inativo), estoque e preço para os canais conectados
+                from app.services.sync_engine import SyncEngine
+                status_mudou = int(produto.is_active) != was_active
+                ids_estoque_alterado = {m["variant"].id for m in movimentacoes_pendentes}
+
+                for v in produto.variants:
+                    if not v.id:
+                        continue
+                    if status_mudou or v.id in ids_estoque_alterado:
+                        SyncEngine.enfileirar_propagacao_variante(
+                            store_id=store_id,
+                            variant_id=v.id,
+                            trigger_source="product_status_toggle" if status_mudou else "product_edit_stock",
+                            cursor=cursor,
+                        )
+                    if v.id in old_prices and round(float(v.price or 0.0), 2) != old_prices[v.id]:
+                        SyncEngine.enfileirar_propagacao_preco(
+                            store_id=store_id,
+                            variant_id=v.id,
+                            trigger_source="product_edit_price",
+                            cursor=cursor,
+                        )
+
             for foto_antiga in fotos_antigas_para_remover:
                 remover_imagem_produto(foto_antiga)
+
+            from app.services.sync_engine import SyncEngine
+            SyncEngine.disparar_se_auto(store_id)
 
             flash("Produto atualizado com sucesso!", "success")
             return redirect(url_for("product.list_products"))
@@ -585,11 +615,17 @@ def edit_product(product_id):
         except ValueError as ve:
             for fn in fotos_novas_criadas:
                 remover_imagem_produto(fn)
+            for v in produto.variants:
+                if v.id in old_images:
+                    v.image_url = old_images[v.id]
             flash(str(ve), "warning")
             return _render_erro_edicao()
         except Exception:
             for fn in fotos_novas_criadas:
                 remover_imagem_produto(fn)
+            for v in produto.variants:
+                if v.id in old_images:
+                    v.image_url = old_images[v.id]
             current_app.logger.exception("Erro interno ao atualizar produto.")
             flash("Não foi possível atualizar o produto no momento. Tente novamente.", "danger")
             return _render_erro_edicao()
@@ -609,27 +645,8 @@ def delete_variant(variant_id):
         flash("Variação não encontrada.", "danger")
         return redirect(url_for("product.list_products"))
 
-    total_variantes = ProductVariant.contar_por_produto(variant.product_id)
-    if total_variantes <= 1:
-        flash("Não é possível excluir esta variação. O anúncio deve manter pelo menos uma variação ativa.", "warning")
-        return redirect(url_for("product.edit_product", product_id=variant.product_id))
-
-    total_movimentos = StockMovement.contar_por_variante(variant.id, store_id)
-    if total_movimentos > 0:
-        flash(
-            f"Não é possível excluir a variação '{variant.variant_name}' ({variant.sku}) pois existem "
-            f"{total_movimentos} movimentação(ões) registradas no histórico de auditoria. "
-            "Para retirar o item de circulação, ajuste o saldo de estoque para 0.",
-            "danger",
-        )
-        return redirect(url_for("product.edit_product", product_id=variant.product_id))
-
-    sucesso = ProductVariant.excluir(variant_id, store_id)
-    if sucesso:
-        flash(f"Variação '{variant.variant_name}' ({variant.sku}) excluída com sucesso.", "info")
-    else:
-        flash("Erro ao excluir variação.", "danger")
-
+    sucesso, mensagem = ProductVariant.excluir_seguro(variant_id, store_id)
+    flash(mensagem, "info" if sucesso else "danger")
     return redirect(url_for("product.edit_product", product_id=variant.product_id))
 
 
@@ -638,22 +655,6 @@ def delete_variant(variant_id):
 @role_required(["owner"])
 def delete_product(product_id):
     store_id = session.get("store_id")
-    produto = Product.buscar_por_id(product_id, store_id)
-
-    if not produto:
-        flash("Produto não encontrado.", "danger")
-        return redirect(url_for("product.list_products"))
-
-    total_movs, total_orders = ProductVariant.contar_historico_produto(product_id, store_id)
-    if total_movs > 0 or total_orders > 0:
-        flash(
-            f"Não é possível excluir '{produto.name}' pois existem {total_movs} registro(s) na auditoria de estoque "
-            f"e {total_orders} item(ns) em pedidos vinculados. Para preservar a rastreabilidade, edite o anúncio e "
-            "altere o status para 'Inativo (Pausado)'.",
-            "danger",
-        )
-        return redirect(url_for("product.list_products"))
-
-    Product.excluir(product_id, store_id)
-    flash(f"Produto '{produto.name}' excluído com sucesso.", "info")
+    sucesso, mensagem = Product.excluir_seguro(product_id, store_id)
+    flash(mensagem, "info" if sucesso else "danger")
     return redirect(url_for("product.list_products"))

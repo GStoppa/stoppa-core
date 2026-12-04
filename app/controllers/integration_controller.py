@@ -84,20 +84,29 @@ def save_channel(channel):
         latency_ms = 45
 
     status_alvo = "disconnected" if connect_now == "disconnected" else "connected"
+    is_owner = session.get("user_role") == "owner"
 
-    conn_saved = ChannelConnection.salvar_configuracao(
-        store_id=store_id,
-        channel=canal,
-        mode=mode,
-        status=status_alvo,
-        seller_external_id=seller_external_id,
-        access_token=access_token or None,
-        refresh_token=refresh_token or None,
-        api_secret=api_secret or None,
-        auto_sync_stock=auto_sync_stock,
-        sandbox_fail_rate=max(0.0, min(1.0, fail_rate_pct / 100.0)),
-        sandbox_latency_ms=latency_ms,
-    )
+    if not is_owner and (access_token or refresh_token or api_secret):
+        flash("Apenas o Proprietário pode cadastrar ou substituir tokens e segredos de API.", "warning")
+
+    try:
+        conn_saved = ChannelConnection.salvar_configuracao(
+            store_id=store_id,
+            channel=canal,
+            mode=mode,
+            status=status_alvo,
+            seller_external_id=seller_external_id,
+            access_token=access_token or None,
+            refresh_token=refresh_token or None,
+            api_secret=api_secret or None,
+            auto_sync_stock=auto_sync_stock,
+            sandbox_fail_rate=max(0.0, min(1.0, fail_rate_pct / 100.0)),
+            sandbox_latency_ms=latency_ms,
+            allow_credentials=is_owner,
+        )
+    except ValueError as ve:
+        flash(str(ve), "danger")
+        return redirect(url_for("integration.index"))
 
     if status_alvo == "connected":
         res = SyncEngine.testar_conexao_canal(store_id, canal)
@@ -208,18 +217,29 @@ def fix_drifts():
 @login_required
 @role_required(["owner", "manager"])
 def mappings():
+    import math
+
     store_id = session.get("store_id")
     channel = request.args.get("channel", "").strip().lower() or None
     only_drift = request.args.get("drift") == "1"
     busca = request.args.get("q", "").strip() or None
+    pagina = max(1, request.args.get("page", 1, type=int))
+    por_pagina = 25
 
     connections = ChannelConnection.listar_por_loja(store_id)
-    listings = ChannelListing.listar_por_loja(
+    all_listings = ChannelListing.listar_por_loja(
         store_id=store_id,
         channel=channel,
         apenas_divergentes=only_drift,
         busca=busca,
     )
+    total_listings = len(all_listings)
+    total_paginas = max(1, math.ceil(total_listings / por_pagina))
+    if pagina > total_paginas:
+        pagina = total_paginas
+    inicio = (pagina - 1) * por_pagina
+    listings = all_listings[inicio : inicio + por_pagina]
+
     variantes = ChannelListing.listar_variantes_catalogo(store_id)
     resumo_canais = ChannelListing.resumo_por_canal(store_id)
     total_divergencias = sum(v["drifted"] for v in resumo_canais.values())
@@ -234,6 +254,9 @@ def mappings():
         only_drift=only_drift,
         busca=busca or "",
         total_divergencias=total_divergencias,
+        pagina=pagina,
+        total_paginas=total_paginas,
+        total_listings=total_listings,
     )
 
 
@@ -277,6 +300,13 @@ def save_mapping():
             variant_id=variant_id,
             trigger_source="mapping_saved",
         )
+        if price_override is not None:
+            SyncEngine.enfileirar_propagacao_preco(
+                store_id=store_id,
+                variant_id=variant_id,
+                trigger_source="mapping_price_override",
+                channel=channel,
+            )
         SyncEngine.disparar_se_auto(store_id)
         flash(
             f"Vínculo salvo para o SKU {listing.sku} em {listing.channel_label} ({listing.external_item_id}).",
@@ -326,6 +356,20 @@ def simulate_drift(listing_id):
         flash("Anúncio não localizado.", "danger")
         return redirect(url_for("integration.mappings"))
 
+    conn_obj = ChannelConnection.buscar_por_canal(store_id, listing.channel)
+    if not conn_obj or conn_obj.mode != "sandbox":
+        flash(
+            f"A simulação de drift só é permitida no modo Sandbox ({listing.channel_label} está em Produção).",
+            "warning",
+        )
+        return redirect(url_for("integration.mappings"))
+    if conn_obj.status != "connected":
+        flash(
+            f"Conecte o canal {listing.channel_label} antes de simular e reconciliar divergências.",
+            "warning",
+        )
+        return redirect(url_for("integration.mappings"))
+
     falso_saldo = listing.effective_stock + 7
     ChannelListing.simular_divergencia_remota(listing_id, store_id, falso_saldo)
     SyncLog.registrar(
@@ -368,6 +412,7 @@ def logs():
         metricas_fila=metricas_fila,
         variantes=variantes,
         ordered_channels=ORDERED_CHANNELS,
+        channel_names=VALID_CHANNEL_MAP,
         selected_job_status=status_job or "",
         selected_channel=channel_log or "",
     )
@@ -418,6 +463,9 @@ def simulate_race():
     if channel_a not in VALID_CHANNEL_MAP or channel_b not in VALID_CHANNEL_MAP:
         flash("Selecione canais válidos para a simulação de corrida.", "danger")
         return redirect(url_for("integration.logs"))
+    if channel_a == channel_b:
+        flash("Escolha dois canais diferentes para simular uma corrida multicanal.", "warning")
+        return redirect(url_for("integration.logs"))
 
     try:
         variant_id = parse_inteiro_estrito(request.form.get("variant_id"), "Variante", permitir_zero=False)
@@ -439,16 +487,20 @@ def simulate_race():
         )
         return redirect(url_for("integration.logs"))
 
-    # Ambos os pedidos tentam comprar a totalidade do saldo disponível (corrida pela última reserva)
-    qtd_disputada = saldo_atual
-    resultados = []
+    # Ambos os pedidos disparam em paralelo disputando a totalidade do saldo disponível
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
 
-    for canal_disparo, comprador in (
-        (channel_a, f"Comprador {VALID_CHANNEL_MAP[channel_a]}"),
-        (channel_b, f"Comprador {VALID_CHANNEL_MAP[channel_b]}"),
-    ):
+    qtd_disputada = saldo_atual
+    barreira = threading.Barrier(2)
+
+    def _executar_disparo(canal_disparo: str, comprador: str) -> str:
         try:
-            pedido, _ = Order.criar_pedido_com_baixa(
+            barreira.wait(timeout=3.0)
+        except threading.BrokenBarrierError:
+            pass
+        try:
+            pedido, criado_agora = Order.criar_pedido_com_baixa(
                 store_id=store_id,
                 channel=canal_disparo,
                 customer_name=comprador,
@@ -458,6 +510,8 @@ def simulate_race():
                 user_id=user_id,
                 origem_label="Simulador Corrida",
             )
+            if not criado_agora:
+                return f"{VALID_CHANNEL_MAP[canal_disparo]} idempotente #{pedido.external_order_id}"
             SyncLog.registrar(
                 store_id=store_id,
                 channel=canal_disparo,
@@ -467,7 +521,7 @@ def simulate_race():
                 variant_id=variant_id,
                 message=f"[Corrida Vencida] Pedido #{pedido.external_order_id} reservou {qtd_disputada} un do SKU {alvo['sku']}.",
             )
-            resultados.append(f"{VALID_CHANNEL_MAP[canal_disparo]} confirmou #{pedido.external_order_id}")
+            return f"{VALID_CHANNEL_MAP[canal_disparo]} confirmou #{pedido.external_order_id}"
         except InsufficientStockError as e:
             SyncLog.registrar(
                 store_id=store_id,
@@ -478,9 +532,14 @@ def simulate_race():
                 variant_id=variant_id,
                 message=f"[Overselling Bloqueado] {VALID_CHANNEL_MAP[canal_disparo]} barrado pela trava atômica ({e.available} un disponíveis para {e.requested} un solicitadas).",
             )
-            resultados.append(f"{VALID_CHANNEL_MAP[canal_disparo]} bloqueado (0 overselling)")
+            return f"{VALID_CHANNEL_MAP[canal_disparo]} bloqueado (0 overselling)"
         except (OrderValidationError, OrderNotFoundError) as e:
-            resultados.append(f"{VALID_CHANNEL_MAP[canal_disparo]} erro: {e}")
+            return f"{VALID_CHANNEL_MAP[canal_disparo]} erro: {e}"
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        f_a = pool.submit(_executar_disparo, channel_a, f"Comprador {VALID_CHANNEL_MAP[channel_a]}")
+        f_b = pool.submit(_executar_disparo, channel_b, f"Comprador {VALID_CHANNEL_MAP[channel_b]}")
+        resultados = [f_a.result(), f_b.result()]
 
     flash(" · ".join(resultados) + " — demais canais conectados atualizados para 0 un!", "success")
     return redirect(url_for("integration.logs"))

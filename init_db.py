@@ -1,10 +1,9 @@
 import os
 import secrets
 import sqlite3
-from datetime import datetime
 from werkzeug.security import generate_password_hash
 from config import Config
-from app.utils.helpers import CATEGORIAS_PADRAO
+from app.utils.helpers import CATEGORIAS_PADRAO, utc_now_str
 
 
 def migrar_colunas_tabela(cursor, nome_tabela, colunas_necessarias):
@@ -293,10 +292,65 @@ def inicializar_banco():
                 "variant_name_snapshot": "TEXT DEFAULT 'Padrão'",
                 "subtotal": "REAL DEFAULT 0.0",
             },
+            "channel_connections": {
+                "mode": "TEXT DEFAULT 'sandbox'",
+                "status": "TEXT DEFAULT 'disconnected'",
+                "seller_external_id": "TEXT",
+                "encrypted_access_token": "TEXT",
+                "encrypted_refresh_token": "TEXT",
+                "encrypted_api_secret": "TEXT",
+                "token_expires_at": "TEXT",
+                "auto_sync_stock": "INTEGER DEFAULT 1",
+                "sandbox_fail_rate": "REAL DEFAULT 0.0",
+                "sandbox_latency_ms": "INTEGER DEFAULT 45",
+                "last_sync_at": "TEXT",
+                "last_reconciled_at": "TEXT",
+                "last_error": "TEXT",
+                "updated_at": "TEXT",
+            },
+            "channel_listings": {
+                "external_variation_id": "TEXT",
+                "external_sku": "TEXT",
+                "price_override": "REAL",
+                "stock_buffer": "INTEGER DEFAULT 0",
+                "is_active": "INTEGER DEFAULT 1",
+                "sync_status": "TEXT DEFAULT 'pending'",
+                "last_pushed_stock": "INTEGER",
+                "remote_stock_snapshot": "INTEGER",
+                "drift_detected": "INTEGER DEFAULT 0",
+                "last_synced_at": "TEXT",
+                "last_error": "TEXT",
+                "updated_at": "TEXT",
+            },
+            "sync_jobs": {
+                "listing_id": "INTEGER",
+                "target_stock": "INTEGER",
+                "target_price": "REAL",
+                "trigger_source": "TEXT DEFAULT 'manual'",
+                "coalesced_count": "INTEGER DEFAULT 0",
+                "attempts": "INTEGER DEFAULT 0",
+                "max_attempts": "INTEGER DEFAULT 3",
+                "next_retry_at": "TEXT",
+                "last_error": "TEXT",
+                "latency_ms": "INTEGER",
+                "updated_at": "TEXT",
+            },
+            "sync_logs": {
+                "job_id": "INTEGER",
+                "variant_id": "INTEGER",
+                "direction": "TEXT DEFAULT 'outbound'",
+                "payload_summary": "TEXT",
+                "latency_ms": "INTEGER",
+            },
         }
 
         for tabela, colunas in migracoes.items():
             migrar_colunas_tabela(cursor, tabela, colunas)
+
+        # Backfill de orders.updated_at para registros legados
+        cursor.execute(
+            "UPDATE orders SET updated_at = created_at WHERE updated_at IS NULL OR TRIM(updated_at) = '';"
+        )
 
         # Backfill de webhook_secret para lojas já existentes
         cursor.execute("SELECT id FROM stores WHERE webhook_secret IS NULL OR TRIM(webhook_secret) = '';")
@@ -319,7 +373,11 @@ def inicializar_banco():
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_orders_channel ON orders(channel);")
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);")
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_orders_created ON orders(created_at);")
-        cursor.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_unique_ext ON orders(store_id, channel, external_order_id);")
+        _criar_indice_unico_seguro(
+            cursor,
+            "CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_unique_ext ON orders(store_id, channel, external_order_id);",
+            "orders(store_id, channel, external_order_id)",
+        )
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_order_items_order ON order_items(order_id);")
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_order_items_variant ON order_items(variant_id);")
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_channel_conn_store ON channel_connections(store_id);")
@@ -328,9 +386,11 @@ def inicializar_banco():
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_channel_listings_drift ON channel_listings(store_id, drift_detected);")
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_sync_jobs_store_status ON sync_jobs(store_id, status, next_retry_at);")
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_sync_jobs_variant ON sync_jobs(variant_id);")
-        cursor.execute(
+        _criar_indice_unico_seguro(
+            cursor,
             "CREATE UNIQUE INDEX IF NOT EXISTS idx_sync_jobs_coalesce_pending "
-            "ON sync_jobs(store_id, variant_id, channel, job_type) WHERE status = 'pending';"
+            "ON sync_jobs(store_id, variant_id, channel, job_type) WHERE status = 'pending';",
+            "sync_jobs(store_id, variant_id, channel, job_type) WHERE status = 'pending'",
         )
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_sync_logs_store_created ON sync_logs(store_id, id DESC);")
 
@@ -353,7 +413,7 @@ def inicializar_banco():
                 f"stores.{col}",
             )
 
-        agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        agora = utc_now_str()
 
         cursor.execute("SELECT id FROM stores LIMIT 1;")
         store_row = cursor.fetchone()
@@ -380,7 +440,8 @@ def inicializar_banco():
 
         cursor.execute("SELECT COUNT(*) AS total FROM users;")
         if cursor.fetchone()["total"] == 0:
-            senha_admin = os.environ.get("STOPPA_ADMIN_PASSWORD") or "admin"
+            senha_env = (os.environ.get("STOPPA_ADMIN_PASSWORD") or "").strip()
+            senha_admin = senha_env if len(senha_env) >= 6 else "admin123"
             cursor.execute(
                 """
                 INSERT INTO users (store_id, name, email, password_hash, role, created_at)

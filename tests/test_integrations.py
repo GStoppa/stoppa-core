@@ -304,7 +304,7 @@ class MultichannelIntegrationTestSuite(unittest.TestCase):
         self.assertIsNotNone(m_login)
         owner_client.post(
             "/auth/login",
-            data={"csrf_token": m_login.group(1), "email": "admin@shopee.com", "password": "admin"},
+            data={"csrf_token": m_login.group(1), "email": "admin@shopee.com", "password": "admin123"},
             follow_redirects=True,
         )
 

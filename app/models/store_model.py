@@ -1,6 +1,6 @@
 import secrets
-from datetime import datetime
 from app.database import DatabaseConnection
+from app.utils.helpers import utc_now_str
 
 COLUNAS_CANAIS_VALIDAS = frozenset({
     "aliexpress_seller_id",
@@ -47,7 +47,7 @@ class Store:
             else secrets.token_urlsafe(24)
         )
         self.logo_url = logo_url
-        self.created_at = created_at or datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        self.created_at = created_at or utc_now_str()
 
     def salvar(self, cursor=None):
         def _executar(c):
@@ -144,15 +144,30 @@ class Store:
     def canal_id_em_uso(cls, coluna: str, valor: str, exclude_store_id: int = None) -> bool:
         if coluna not in COLUNAS_CANAIS_VALIDAS or not valor or not valor.strip():
             return False
-        sql = f"SELECT id FROM stores WHERE {coluna} = ?"
-        params = [valor.strip()]
+        valor_limpo = valor.strip()
+        sql = f"SELECT id FROM stores WHERE LOWER(TRIM({coluna})) = LOWER(?)"
+        params = [valor_limpo]
         if exclude_store_id is not None:
             sql += " AND id != ?"
             params.append(exclude_store_id)
         with DatabaseConnection() as conn:
             cursor = conn.cursor()
             cursor.execute(sql, tuple(params))
-            return cursor.fetchone() is not None
+            if cursor.fetchone() is not None:
+                return True
+
+            from app.models.channel_connection_model import STORE_COLUMN_BY_CHANNEL
+            col_to_ch = {col: ch for ch, col in STORE_COLUMN_BY_CHANNEL.items()}
+            canal = col_to_ch.get(coluna)
+            if canal:
+                sql_cc = "SELECT store_id FROM channel_connections WHERE channel = ? AND LOWER(TRIM(seller_external_id)) = LOWER(?)"
+                params_cc = [canal, valor_limpo]
+                if exclude_store_id is not None:
+                    sql_cc += " AND store_id != ?"
+                    params_cc.append(exclude_store_id)
+                cursor.execute(sql_cc, tuple(params_cc))
+                return cursor.fetchone() is not None
+            return False
 
     @classmethod
     def regenerar_webhook_secret(cls, store_id: int) -> str:

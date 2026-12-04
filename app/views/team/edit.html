@@ -24,8 +24,8 @@
                 <label for="role">Cargo / Permissão *</label>
                 {% set role_atual = form_data.get('role') if form_data else member.role %}
                 <select id="role" name="role" class="form-control" required>
-                    <option value="operator" {% if role_atual == 'operator' %}selected{% endif %}>Operador (Catálogo, Estoque e Expedição de Pedidos)</option>
-                    <option value="manager" {% if role_atual == 'manager' %}selected{% endif %}>Gerente (Produtos, Categorias, Pedidos, Auditoria e Equipe)</option>
+                    <option value="operator" {% if role_atual == 'operator' %}selected{% endif %}>Operador (Catálogo, Estoque e Expedição — sem valores financeiros)</option>
+                    <option value="manager" {% if role_atual == 'manager' %}selected{% endif %}>Gerente (Produtos, Categorias, Pedidos, Integrações &amp; Sync, Auditoria e Equipe)</option>
                     {% if session.get('user_role') == 'owner' or member.role == 'owner' %}
                         <option value="owner" {% if role_atual == 'owner' %}selected{% endif %}>Proprietário (Acesso Total irrestrito)</option>
                     {% endif %}

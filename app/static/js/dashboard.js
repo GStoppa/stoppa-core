@@ -21,7 +21,8 @@
             .replace(/&/g, "&amp;")
             .replace(/</g, "&lt;")
             .replace(/>/g, "&gt;")
-            .replace(/"/g, "&quot;");
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
     }
 
     document.addEventListener("DOMContentLoaded", function () {
@@ -46,11 +47,6 @@
         let activeIntelTab = "rupture";
         let skuSearchTerm = "";
 
-        // Inicializa palcos WebGL 3D
-        if (typeof window.stoppaInitDashboard3D === "function") {
-            window.stoppaInitDashboard3D(state);
-        }
-
         // Glare interativo nos cards padrão Landing Page
         if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
             document.querySelectorAll(".dash-glass-card").forEach(function (card) {
@@ -72,7 +68,7 @@
             );
         }
 
-        // Alternador Modo 3D Interativo vs Modo Compacto 2D
+        // Alternador Modo 3D Interativo vs Modo Compacto 2D (inicialização tardia do WebGL)
         const section3d = document.getElementById("dash-3d-section");
         const toggle3dBtn = document.getElementById("btn-toggle-3d-mode");
         const savedCompact = localStorage.getItem("stoppa_dash_compact_2d") === "1";
@@ -87,6 +83,9 @@
                 section3d.removeAttribute("hidden");
                 toggle3dBtn.setAttribute("aria-pressed", "true");
                 toggle3dBtn.querySelector("span").textContent = "Palcos 3D Ativos";
+                if (typeof window.stoppaInitDashboard3D === "function") {
+                    window.stoppaInitDashboard3D(state);
+                }
                 if (typeof window.stoppaResizeDashboard3D === "function") {
                     requestAnimationFrame(window.stoppaResizeDashboard3D);
                 }
@@ -314,7 +313,7 @@
                                 : '<span class="integ-status-pill status-token_expired">Abaixo do mín.</span>';
 
                         const targetNewStock = r.stock_quantity + r.suggested_restock;
-                        const actionUrl = stockUrlTpl.replace(/\/0$/, "/" + r.variant_id);
+                        const actionUrl = stockUrlTpl.replace(/\/0(\/|$)/, "/" + r.variant_id + "$1");
 
                         return (
                             "<tr>" +
@@ -328,7 +327,7 @@
                             '    <input type="hidden" name="csrf_token" value="' + escapeHtml(csrfToken) + '">' +
                             '    <input type="hidden" name="expected_stock" value="' + r.stock_quantity + '">' +
                             '    <input type="hidden" name="reason" value="Reposição inteligente pelo Dashboard">' +
-                            '    <input type="number" name="stock_quantity" value="' + targetNewStock + '" min="0" class="quick-stock-input" title="Novo saldo físico após reposição" required>' +
+                            '    <input type="number" name="stock_quantity" value="' + targetNewStock + '" min="0" class="form-control dash-restock-input" title="Novo saldo físico após reposição" required>' +
                             '    <button type="submit" class="btn-action btn-edit">Aplicar</button>' +
                             "  </form>" +
                             "</td>" +
@@ -453,6 +452,10 @@
                     activeDays +
                     " dias"
             );
+            const deadTabBtn = document.querySelector('[data-intel-tab="dead"]');
+            if (deadTabBtn) {
+                deadTabBtn.textContent = "Estoque Parado (" + (s.dead_stock_count || 0) + ")";
+            }
         }
 
         function refreshAllUI() {

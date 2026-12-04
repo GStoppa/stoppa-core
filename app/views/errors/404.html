@@ -19,7 +19,7 @@
             </p>
 
             <div class="auth-actions-row">
-                <a href="{{ url_for('main.welcome') }}" class="btn-primary">
+                <a href="{{ url_for('main.welcome') if session.get('user_id') else url_for('main.landing') }}" class="btn-primary">
                     Voltar ao Início
                 </a>
             </div>

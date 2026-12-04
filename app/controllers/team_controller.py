@@ -1,5 +1,6 @@
+import sqlite3
 from flask import Blueprint, render_template, request, redirect, url_for, session, flash
-from app.middlewares.auth_middleware import login_required, role_required
+from app.middlewares.auth_middleware import login_required, role_required, calcular_assinatura_senha
 from app.models.user_model import User
 from app.utils.helpers import validar_email
 
@@ -37,8 +38,8 @@ def create_member():
             flash("Insira um endereço de e-mail válido.", "danger")
             return render_template("team/form.html", member=None, form_data=safe_form)
 
-        if not password.strip() or len(password) < 6:
-            flash("A senha deve conter no mínimo 6 caracteres válidos (não pode ser apenas espaços).", "danger")
+        if not password.strip() or len(password) < 6 or len(password) > 128:
+            flash("A senha deve conter entre 6 e 128 caracteres válidos (não pode ser apenas espaços).", "danger")
             return render_template("team/form.html", member=None, form_data=safe_form)
 
         if user_role == "manager" and role == "owner":
@@ -54,7 +55,11 @@ def create_member():
 
         novo_membro = User(name=name, email=email, store_id=store_id, role=role)
         novo_membro.set_password(password)
-        novo_membro.salvar()
+        try:
+            novo_membro.salvar()
+        except sqlite3.IntegrityError:
+            flash("Este e-mail já está em uso por outro usuário.", "danger")
+            return render_template("team/form.html", member=None, form_data=safe_form)
 
         flash(f"Membro '{name}' cadastrado com sucesso!", "success")
         return redirect(url_for("team.list_members"))
@@ -79,6 +84,10 @@ def edit_member(member_id):
         flash("Gerentes não possuem permissão para alterar dados de um Proprietário.", "danger")
         return redirect(url_for("team.list_members"))
 
+    if current_user_role == "manager" and member.role == "manager" and member.id != current_user_id:
+        flash("Gerentes não possuem permissão para alterar dados de outro Gerente.", "danger")
+        return redirect(url_for("team.list_members"))
+
     if request.method == "POST":
         name = request.form.get("name", "").strip()
         email = request.form.get("email", "").strip().lower()
@@ -99,8 +108,8 @@ def edit_member(member_id):
             flash("Apenas proprietários podem conceder permissão de Proprietário.", "danger")
             return render_template("team/edit.html", member=member, form_data=safe_form)
 
-        if member.id == current_user_id and member.role == "owner" and role != "owner":
-            flash("Você não pode revogar sua própria permissão de Proprietário.", "danger")
+        if member.id == current_user_id and role != member.role:
+            flash("Você não pode alterar seu próprio cargo de acesso.", "danger")
             return render_template("team/edit.html", member=member, form_data=safe_form)
 
         existente = User.buscar_por_email(email)
@@ -108,14 +117,16 @@ def edit_member(member_id):
             flash("Este e-mail já está em uso por outro usuário.", "danger")
             return render_template("team/edit.html", member=member, form_data=safe_form)
 
+        senha_alterada = False
         if password != "":
-            if not password.strip() or len(password) < 6:
-                flash("A nova senha deve ter no mínimo 6 caracteres válidos (não pode ser apenas espaços).", "danger")
+            if not password.strip() or len(password) < 6 or len(password) > 128:
+                flash("A nova senha deve conter entre 6 e 128 caracteres válidos (não pode ser apenas espaços).", "danger")
                 return render_template("team/edit.html", member=member, form_data=safe_form)
             if password != confirm_password:
                 flash("A confirmação de senha não confere com a nova senha digitada.", "danger")
                 return render_template("team/edit.html", member=member, form_data=safe_form)
             member.set_password(password)
+            senha_alterada = True
 
         if role not in ["owner", "manager", "operator"]:
             role = member.role
@@ -123,7 +134,14 @@ def edit_member(member_id):
         member.name = name
         member.email = email
         member.role = role
-        member.salvar()
+        try:
+            member.salvar()
+        except sqlite3.IntegrityError:
+            flash("Este e-mail já está em uso por outro usuário.", "danger")
+            return render_template("team/edit.html", member=member, form_data=safe_form)
+
+        if senha_alterada and member.id == current_user_id:
+            session["pwd_sig"] = calcular_assinatura_senha(member.password_hash)
 
         flash(f"Membro '{name}' atualizado com sucesso!", "success")
         return redirect(url_for("team.list_members"))
@@ -147,8 +165,8 @@ def delete_member(member_id):
         flash("Você não pode excluir sua própria conta de acesso.", "warning")
         return redirect(url_for("team.list_members"))
 
-    if current_user_role == "manager" and member.role == "owner":
-        flash("Gerentes não possuem permissão para excluir um Proprietário.", "danger")
+    if current_user_role == "manager" and member.role in ("owner", "manager"):
+        flash("Gerentes só possuem permissão para excluir usuários com cargo de Operador.", "danger")
         return redirect(url_for("team.list_members"))
 
     User.excluir(member_id, store_id)

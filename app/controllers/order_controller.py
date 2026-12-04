@@ -51,9 +51,12 @@ def list_orders():
     metricas = Order.obter_metricas_pedidos(store_id)
     if not is_gestor:
         metricas["receita_confirmada"] = 0.0
+        for ch_info in metricas.get("por_canal", {}).values():
+            ch_info["total"] = 0.0
 
+    is_owner = session.get("user_role") == "owner"
     variantes = Order.listar_variantes_para_venda(store_id) if is_gestor else []
-    store = Store.buscar_por_id(store_id) if is_gestor else None
+    store = Store.buscar_por_id(store_id) if is_owner else None
 
     return render_template(
         "orders/list.html",
@@ -190,8 +193,21 @@ def receive_webhook(channel):
     (AliExpress, Amazon, Mercado Livre, Shein, Shopee e TikTok Shop).
     Exige cabeçalho 'X-Webhook-Secret' correspondente à loja de destino.
     """
+    canal_norm = (channel or "").strip().lower()
+    if canal_norm not in VALID_CHANNELS:
+        return (
+            jsonify(
+                {
+                    "ok": False,
+                    "error": "invalid_channel",
+                    "message": f"Canal '{channel}' não é suportado pelo barramento.",
+                }
+            ),
+            400,
+        )
+
     ip_origem = request.remote_addr or "local"
-    if not rate_limiter.permitir(f"wh:{ip_origem}:{channel}", limite=60, janela_segundos=60):
+    if not rate_limiter.permitir(f"wh:{ip_origem}:{canal_norm}", limite=60, janela_segundos=60):
         return (
             jsonify(
                 {
@@ -219,13 +235,33 @@ def receive_webhook(channel):
     provided_secret = request.headers.get("X-Webhook-Secret", "")
 
     try:
-        store_id = Order.resolver_loja_webhook(channel, payload, provided_secret=provided_secret)
+        store_id = Order.resolver_loja_webhook(canal_norm, payload, provided_secret=provided_secret)
 
         from app.models.channel_connection_model import ChannelConnection
         from app.models.sync_job_model import SyncLog
         from app.integrations.registry import get_connector
 
-        conn_obj = ChannelConnection.buscar_por_canal(store_id, channel)
+        conn_obj = ChannelConnection.buscar_por_canal(store_id, canal_norm)
+        if conn_obj and conn_obj.status == "disconnected":
+            SyncLog.registrar(
+                store_id=store_id,
+                channel=canal_norm,
+                event_type="webhook_in",
+                direction="inbound",
+                status="skipped",
+                message=f"Webhook rejeitado pois o canal {conn_obj.channel_label} está desconectado nas integrações.",
+            )
+            return (
+                jsonify(
+                    {
+                        "ok": False,
+                        "error": "channel_disconnected",
+                        "message": f"O canal {conn_obj.channel_label} está desconectado nesta loja.",
+                    }
+                ),
+                403,
+            )
+
         if conn_obj:
             parsed = get_connector(conn_obj).parse_webhook(dict(request.headers), payload)
         else:

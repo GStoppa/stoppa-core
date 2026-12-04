@@ -109,22 +109,7 @@ document.addEventListener("DOMContentLoaded", () => {
             });
         });
 
-        contexto.querySelectorAll(".file-preview-input").forEach((input) => {
-            if (input.dataset.previewConfigured) return;
-            input.dataset.previewConfigured = "true";
-
-            input.addEventListener("change", (e) => {
-                const targetId = input.dataset.previewTarget;
-                const container = document.getElementById(targetId);
-                if (!container || !e.target.files || !e.target.files[0]) return;
-
-                const reader = new FileReader();
-                reader.onload = (re) => {
-                    container.innerHTML = `<img src="${re.target.result}" alt="Preview">`;
-                };
-                reader.readAsDataURL(e.target.files[0]);
-            });
-        });
+        // Preview de upload agora é tratado globalmente por delegação em main.js (com limite de 2MB)
     }
 
     function proximoIndiceLinha(container, inputName, prefix, fallbackMin = 0) {

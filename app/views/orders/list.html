@@ -136,13 +136,14 @@
 <section class="content-box order-simulator-panel {% if total_itens == 0 %}is-open{% endif %}"
          id="simulator-panel"
          data-store-id="{{ store.id if store else session.get('store_id') }}"
-         data-webhook-secret="{{ store.webhook_secret if store else '' }}">
+         data-webhook-secret="{{ store.webhook_secret if (store and session.get('user_role') == 'owner') else '' }}">
     <div class="page-header-actions simulator-header">
         <div>
             <h2>Simulador de Vendas Multicanal & Teste de Webhook</h2>
             <p class="m-0">Dispare pedidos reais em qualquer canal para validar o abate imediato de saldo e o registro em Auditoria de Estoque.</p>
         </div>
         <div class="inline-actions-right">
+            {% if variantes %}
             <button type="button" class="btn-secondary btn-small" id="btn-random-customer" title="Preencher dados fictícios para teste rápido">
                 <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
@@ -152,6 +153,7 @@
                 </svg>
                 <span>Gerar Dados de Teste</span>
             </button>
+            {% endif %}
             <button type="button" class="btn-small" id="btn-close-simulator" aria-label="Fechar Simulador">
                 Fechar
             </button>
@@ -410,7 +412,9 @@
                         <th>Canal</th>
                         <th>Cliente</th>
                         <th class="text-center">Volume</th>
-                        <th>Valor Total</th>
+                        {% if session.get('user_role') in ['owner', 'manager'] %}
+                            <th>Valor Total</th>
+                        {% endif %}
                         <th class="text-center">Status</th>
                         <th class="text-right">Gestão de Status</th>
                     </tr>
@@ -449,9 +453,11 @@
                                     {{ order.items | length }} {% if order.items | length == 1 %}SKU{% else %}SKUs{% endif %}
                                 </div>
                             </td>
-                            <td>
-                                <strong>{{ order.total_amount | currency }}</strong>
-                            </td>
+                            {% if session.get('user_role') in ['owner', 'manager'] %}
+                                <td>
+                                    <strong>{{ order.total_amount | currency }}</strong>
+                                </td>
+                            {% endif %}
                             <td class="text-center">
                                 {% if order.status == 'pago' %}
                                     <span class="badge badge-info">Pago</span>
@@ -494,7 +500,7 @@
 
                         <!-- Sub-linha Expansível: Itens do Pedido & Rastreabilidade -->
                         <tr class="variant-subrow" id="order-items-{{ order.id }}">
-                            <td colspan="8">
+                            <td colspan="{{ 8 if session.get('user_role') in ['owner', 'manager'] else 7 }}">
                                 <div class="order-details-meta">
                                     <span>
                                         <strong>Origem:</strong>
@@ -519,8 +525,10 @@
                                             <th>Produto / Variação</th>
                                             <th>SKU</th>
                                             <th class="text-center">Qtd. Vendida</th>
-                                            <th>Preço Unit.</th>
-                                            <th>Subtotal</th>
+                                            {% if session.get('user_role') in ['owner', 'manager'] %}
+                                                <th>Preço Unit.</th>
+                                                <th>Subtotal</th>
+                                            {% endif %}
                                             <th class="text-center">Saldo Atual</th>
                                             <th class="text-right">Rastreabilidade</th>
                                         </tr>
@@ -544,8 +552,10 @@
                                                 <td><strong>{{ item.display_name }}</strong></td>
                                                 <td><code class="sku-chip">{{ item.sku_snapshot }}</code></td>
                                                 <td class="text-center"><strong>{{ item.quantity }} un</strong></td>
-                                                <td>{{ item.unit_price | currency }}</td>
-                                                <td><strong>{{ item.subtotal | currency }}</strong></td>
+                                                {% if session.get('user_role') in ['owner', 'manager'] %}
+                                                    <td>{{ item.unit_price | currency }}</td>
+                                                    <td><strong>{{ item.subtotal | currency }}</strong></td>
+                                                {% endif %}
                                                 <td class="text-center">
                                                     {% if item.current_stock is none %}
                                                         <span class="text-muted">SKU removido</span>

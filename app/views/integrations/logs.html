@@ -68,6 +68,7 @@
         </div>
     </div>
 
+    {% if variantes %}
     <form method="POST" action="{{ url_for('integration.simulate_race') }}" class="integ-race-form">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="form-group">
@@ -101,15 +102,26 @@
             <button type="submit" class="btn-primary">Disparar Corrida Simultânea</button>
         </div>
     </form>
+    {% else %}
+    <div class="empty-state-card" style="margin-top: 0.5rem;">
+        <h3>Nenhum produto ativo para simular</h3>
+        <p>Cadastre um produto com estoque disponível para testar a corrida da última peça com trava atômica.</p>
+        <a href="{{ url_for('product.create_product') }}" class="btn-primary mt-1">+ Cadastrar Primeiro Produto</a>
+    </div>
+    {% endif %}
 </section>
 
 <section class="integ-panel-card mb-4">
     <div class="integ-panel-header">
-        <h3 class="integ-panel-title">Fila Outbox de Propagação (`sync_jobs`)</h3>
+        <h3 class="integ-panel-title">Fila Outbox de Propagação</h3>
         <form method="GET" action="{{ url_for('integration.logs') }}" class="integ-filter-form">
+            {% if selected_channel %}
+                <input type="hidden" name="channel" value="{{ selected_channel }}">
+            {% endif %}
             <select name="job_status" class="form-control">
                 <option value="">Todos os status</option>
                 <option value="pending" {% if selected_job_status == 'pending' %}selected{% endif %}>Pendentes</option>
+                <option value="processing" {% if selected_job_status == 'processing' %}selected{% endif %}>Em Processamento</option>
                 <option value="success" {% if selected_job_status == 'success' %}selected{% endif %}>Sucesso</option>
                 <option value="failed" {% if selected_job_status == 'failed' %}selected{% endif %}>Agendados (Retry)</option>
                 <option value="dead_letter" {% if selected_job_status == 'dead_letter' %}selected{% endif %}>Dead-Letter</option>
@@ -125,7 +137,7 @@
                     <th>#ID</th>
                     <th>Canal</th>
                     <th>SKU / Anúncio</th>
-                    <th>Saldo Alvo</th>
+                    <th>Alvo (Saldo / Preço)</th>
                     <th>Coalescido</th>
                     <th>Tentativas</th>
                     <th>Status</th>
@@ -146,12 +158,19 @@
                             <strong>{{ job.sku }}</strong>
                             <small class="text-muted d-block">{{ job.external_item_id or '—' }}</small>
                         </td>
-                        <td><strong>{{ job.target_stock if job.target_stock is not none else '—' }} un</strong></td>
+                        <td>
+                            {% if job.job_type == 'price_push' and job.target_price is not none %}
+                                <strong>{{ job.target_price | currency }}</strong>
+                                <small class="text-muted d-block">Preço</small>
+                            {% else %}
+                                <strong>{{ job.target_stock if job.target_stock is not none else '—' }} un</strong>
+                            {% endif %}
+                        </td>
                         <td><code>x{{ job.coalesced_count }}</code></td>
                         <td>{{ job.attempts }}/{{ job.max_attempts }}</td>
                         <td>
                             <span class="integ-status-pill status-{{ 'connected' if job.status == 'success' else ('error' if job.status in ['failed', 'dead_letter'] else 'disconnected') }}">
-                                {{ job.status }}
+                                {% if job.status == 'success' %}Entregue{% elif job.status == 'pending' %}Pendente{% elif job.status == 'processing' %}Processando{% elif job.status == 'failed' %}Retry{% elif job.status == 'dead_letter' %}Dead-Letter{% else %}{{ job.status }}{% endif %}
                             </span>
                         </td>
                         <td>
@@ -176,8 +195,20 @@
 </section>
 
 <section class="integ-panel-card">
-    <div class="integ-panel-header">
-        <h3 class="integ-panel-title">Histórico de Eventos Inbound &amp; Outbound (`sync_logs`)</h3>
+    <div class="integ-panel-header integ-filter-bar">
+        <h3 class="integ-panel-title">Histórico de Eventos Inbound &amp; Outbound</h3>
+        <form method="GET" action="{{ url_for('integration.logs') }}" class="integ-filter-form">
+            {% if selected_job_status %}
+                <input type="hidden" name="job_status" value="{{ selected_job_status }}">
+            {% endif %}
+            <select name="channel" class="form-control">
+                <option value="">Todos os 6 canais</option>
+                {% for code, label in ordered_channels %}
+                    <option value="{{ code }}" {% if selected_channel == code %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="btn-secondary btn-small">Filtrar Canal</button>
+        </form>
     </div>
 
     <div class="table-responsive">
@@ -196,8 +227,15 @@
                 {% for ev in eventos %}
                     <tr>
                         <td><small>{{ ev.created_at | datetime_format }}</small></td>
-                        <td><code>{{ ev.direction }}</code></td>
-                        <td><strong>{{ ev.channel }}</strong></td>
+                        <td>
+                            <code>{% if ev.direction == 'inbound' %}Entrada{% elif ev.direction == 'outbound' %}Saída{% else %}Interno{% endif %}</code>
+                        </td>
+                        <td>
+                            <span class="integ-table-channel">
+                                {{ channel_icon(ev.channel, 15) }}
+                                <strong>{{ channel_names.get(ev.channel, ev.channel) }}</strong>
+                            </span>
+                        </td>
                         <td><code>{{ ev.event_type }}</code></td>
                         <td>
                             <div>{{ ev.message }}</div>

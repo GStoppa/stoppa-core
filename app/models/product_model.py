@@ -1,7 +1,6 @@
-from datetime import datetime
 from app.database import DatabaseConnection
 from app.models.variant_model import ProductVariant
-from app.utils.helpers import escapar_like
+from app.utils.helpers import escapar_like, utc_now_str
 from app.utils.upload import remover_imagem_produto
 
 class Product:
@@ -22,7 +21,7 @@ class Product:
         self.height_cm = max(0.0, float(height_cm)) if height_cm is not None else 0.0
         self.is_active = 1 if is_active in [1, "1", True] else 0
         self.variants = variants or []
-        self.created_at = created_at or datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        self.created_at = created_at or utc_now_str()
         self.category_name = category_name
 
     @property
@@ -235,24 +234,101 @@ class Product:
             return res
 
     @classmethod
-    def excluir(cls, product_id: int, store_id: int):
+    def excluir_seguro(cls, product_id: int, store_id: int) -> tuple[bool, str]:
+        """
+        Exclui um produto atomicamente (BEGIN IMMEDIATE), validando dentro da mesma transação
+        a ausência de histórico em stock_movements e order_items, além de zerar anúncios ativos.
+        """
         images_to_remove = []
+        listings_para_zerar = []
 
-        with DatabaseConnection() as conn:
+        with DatabaseConnection(immediate=True) as conn:
             cursor = conn.cursor()
-            cursor.execute("""
-                SELECT pv.image_url 
-                FROM product_variants pv
-                JOIN products p ON pv.product_id = p.id
-                WHERE p.id = ? AND p.store_id = ?
-            """, (product_id, store_id))
-            rows = cursor.fetchall()
-            images_to_remove = [r["image_url"] for r in rows if r["image_url"]]
+            cursor.execute(
+                "SELECT id, name FROM products WHERE id = ? AND store_id = ?",
+                (product_id, store_id),
+            )
+            prod_row = cursor.fetchone()
+            if not prod_row:
+                return False, "Produto não encontrado."
+
+            cursor.execute(
+                """
+                SELECT COUNT(sm.id) AS total
+                FROM stock_movements sm
+                JOIN product_variants pv ON sm.variant_id = pv.id
+                WHERE pv.product_id = ?
+                """,
+                (product_id,),
+            )
+            total_movs = int(cursor.fetchone()["total"] or 0)
+
+            cursor.execute(
+                """
+                SELECT COUNT(oi.id) AS total
+                FROM order_items oi
+                JOIN product_variants pv ON oi.variant_id = pv.id
+                WHERE pv.product_id = ?
+                """,
+                (product_id,),
+            )
+            total_orders = int(cursor.fetchone()["total"] or 0)
+
+            if total_movs > 0 or total_orders > 0:
+                return (
+                    False,
+                    f"Não é possível excluir '{prod_row['name']}' pois existem {total_movs} registro(s) na auditoria de estoque "
+                    f"e {total_orders} item(ns) em pedidos vinculados. Para preservar a rastreabilidade, edite o anúncio e "
+                    "altere o status para 'Inativo (Pausado)'.",
+                )
+
+            cursor.execute(
+                """
+                SELECT cl.variant_id, cl.channel, cl.external_item_id
+                FROM channel_listings cl
+                JOIN product_variants pv ON cl.variant_id = pv.id
+                JOIN channel_connections cc ON cc.store_id = cl.store_id AND cc.channel = cl.channel
+                WHERE pv.product_id = ? AND cl.store_id = ? AND cl.is_active = 1 AND cc.status = 'connected'
+                """,
+                (product_id, store_id),
+            )
+            listings_para_zerar = [dict(r) for r in cursor.fetchall()]
+
+            cursor.execute(
+                "SELECT image_url FROM product_variants WHERE product_id = ? AND image_url IS NOT NULL",
+                (product_id,),
+            )
+            images_to_remove = [r["image_url"] for r in cursor.fetchall() if r["image_url"]]
 
             cursor.execute("DELETE FROM products WHERE id = ? AND store_id = ?", (product_id, store_id))
+            nome_prod = prod_row["name"]
+
+        if listings_para_zerar:
+            from app.models.channel_connection_model import ChannelConnection
+            from app.models.channel_listing_model import ChannelListing
+            from app.integrations.registry import get_connector
+            for item in listings_para_zerar:
+                conn_obj = ChannelConnection.buscar_por_canal(store_id, item["channel"])
+                if conn_obj and conn_obj.status == "connected":
+                    dummy = ChannelListing(
+                        store_id=store_id,
+                        variant_id=item["variant_id"],
+                        channel=item["channel"],
+                        external_item_id=item["external_item_id"],
+                    )
+                    try:
+                        get_connector(conn_obj).push_stock(dummy, 0)
+                    except Exception:
+                        pass
 
         for img in images_to_remove:
             remover_imagem_produto(img)
+
+        return True, f"Produto '{nome_prod}' excluído com sucesso."
+
+    @classmethod
+    def excluir(cls, product_id: int, store_id: int):
+        cls.excluir_seguro(product_id, store_id)
 
     @classmethod
     def obter_metricas_dashboard(cls, store_id: int):

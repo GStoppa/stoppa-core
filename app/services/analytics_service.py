@@ -1,7 +1,8 @@
 import math
-from datetime import datetime, timedelta
+from datetime import timedelta
 from app.database import DatabaseConnection
 from app.models.channel_connection_model import ORDERED_CHANNELS, VALID_CHANNEL_MAP
+from app.utils.helpers import utc_now
 
 VALID_PERIODS = (7, 30, 90)
 
@@ -39,7 +40,7 @@ class AnalyticsService:
         is_gestor: bool = True,
     ) -> dict:
         days, channel = cls.normalizar_filtros(days, channel)
-        hoje = datetime.now().replace(hour=23, minute=59, second=59, microsecond=0)
+        hoje = utc_now().replace(hour=23, minute=59, second=59, microsecond=0)
         inicio_dt = (hoje - timedelta(days=days - 1)).replace(hour=0, minute=0, second=0)
         inicio_str = inicio_dt.strftime("%Y-%m-%d %H:%M:%S")
 
@@ -290,21 +291,13 @@ class AnalyticsService:
             # -----------------------------------------------------------------
             # 4. Giro e Estoque por Categoria (alimenta o Gráfico 3D de Categorias)
             # -----------------------------------------------------------------
-            params_cat_vendas = [inicio_str]
-            filtro_cat_canal = ""
-            if channel != "all":
-                filtro_cat_canal = " AND o.channel = ?"
-                params_cat_vendas.append(channel)
-            params_cat_vendas.append(store_id)
-
             cursor.execute(
-                f"""
+                """
                 SELECT
                     COALESCE(c.id, 0) AS cat_id,
                     COALESCE(c.name, 'Sem Categoria') AS cat_name,
                     COUNT(DISTINCT p.id) AS products_count,
-                    COUNT(DISTINCT pv.id) AS skus_count,
-                    COALESCE(SUM(DISTINCT pv.id * 0 + pv.stock_quantity), 0) AS raw_stock_placeholder
+                    COUNT(DISTINCT pv.id) AS skus_count
                 FROM products p
                 LEFT JOIN categories c ON p.category_id = c.id
                 LEFT JOIN product_variants pv ON pv.product_id = p.id
@@ -332,16 +325,19 @@ class AnalyticsService:
             )
             cat_stock_map = {int(r["cat_id"]): r for r in cursor.fetchall()}
 
+            # Inclui vendas históricas de produtos pausados ou variantes arquivadas para fechar 100% com o resumo
             cursor.execute(
                 f"""
                 SELECT
                     COALESCE(p.category_id, 0) AS cat_id,
+                    COALESCE(c.name, CASE WHEN p.id IS NULL THEN 'Catálogo Arquivado' ELSE 'Sem Categoria' END) AS cat_name,
                     COALESCE(SUM(oi.quantity), 0) AS sold_units,
                     COALESCE(SUM(oi.subtotal), 0.0) AS sold_revenue
                 FROM order_items oi
                 JOIN orders o ON oi.order_id = o.id
-                JOIN product_variants pv ON oi.variant_id = pv.id
-                JOIN products p ON pv.product_id = p.id
+                LEFT JOIN product_variants pv ON oi.variant_id = pv.id
+                LEFT JOIN products p ON pv.product_id = p.id
+                LEFT JOIN categories c ON p.category_id = c.id
                 WHERE o.store_id = ? AND o.status != 'cancelado' AND o.created_at >= ? {filtro_canal_sql}
                 GROUP BY COALESCE(p.category_id, 0)
                 """,
@@ -350,8 +346,10 @@ class AnalyticsService:
             cat_sales_map = {int(r["cat_id"]): r for r in cursor.fetchall()}
 
             categories_data = []
+            seen_cat_ids = set()
             for cb in cat_base_rows:
                 cid = int(cb["cat_id"])
+                seen_cat_ids.add(cid)
                 st_r = cat_stock_map.get(cid)
                 sl_r = cat_sales_map.get(cid)
                 categories_data.append(
@@ -364,6 +362,21 @@ class AnalyticsService:
                         "sold_units": int(sl_r["sold_units"] or 0) if sl_r else 0,
                         "stock_value": round(float(st_r["stock_value"] or 0.0), 2) if (st_r and is_gestor) else 0.0,
                         "revenue": round(float(sl_r["sold_revenue"] or 0.0), 2) if (sl_r and is_gestor) else 0.0,
+                    }
+                )
+            for cid, sl_r in cat_sales_map.items():
+                if cid in seen_cat_ids:
+                    continue
+                categories_data.append(
+                    {
+                        "id": cid,
+                        "name": sl_r["cat_name"],
+                        "products_count": 0,
+                        "skus_count": 0,
+                        "stock_units": 0,
+                        "sold_units": int(sl_r["sold_units"] or 0),
+                        "stock_value": 0.0,
+                        "revenue": round(float(sl_r["sold_revenue"] or 0.0), 2) if is_gestor else 0.0,
                     }
                 )
 
@@ -408,7 +421,13 @@ class AnalyticsService:
                 """,
                 tuple(params_periodo),
             )
-            sales_period_map = {int(r["variant_id"]): r for r in cursor.fetchall()}
+            sales_period_map = {
+                int(r["variant_id"]): {
+                    "units_period": int(r["units_period"] or 0),
+                    "rev_period": float(r["rev_period"] or 0.0),
+                }
+                for r in cursor.fetchall()
+            }
 
             # Saídas na janela de giro (30+ dias) para previsão de ruptura realista
             params_giro = [store_id, inicio_giro_str]
@@ -428,6 +447,54 @@ class AnalyticsService:
                 tuple(params_giro),
             )
             velocity_map = {int(r["variant_id"]): int(r["units_velocity"] or 0) for r in cursor.fetchall()}
+
+            # Incorpora saídas manuais de estoque (não originadas de pedidos) no giro e no filtro de Estoque Parado
+            if channel == "all":
+                cursor.execute(
+                    """
+                    SELECT
+                        sm.variant_id,
+                        COALESCE(SUM(sm.quantity), 0) AS manual_units
+                    FROM stock_movements sm
+                    JOIN product_variants pv ON sm.variant_id = pv.id
+                    JOIN products p ON pv.product_id = p.id
+                    WHERE p.store_id = ?
+                      AND sm.movement_type = 'saida'
+                      AND COALESCE(sm.reason, '') NOT LIKE 'Venda %'
+                      AND sm.created_at >= ?
+                    GROUP BY sm.variant_id
+                    """,
+                    (store_id, inicio_str),
+                )
+                for mr in cursor.fetchall():
+                    m_vid = int(mr["variant_id"])
+                    m_qty = int(mr["manual_units"] or 0)
+                    if m_qty <= 0:
+                        continue
+                    atual = sales_period_map.setdefault(m_vid, {"units_period": 0, "rev_period": 0.0})
+                    atual["units_period"] += m_qty
+
+                cursor.execute(
+                    """
+                    SELECT
+                        sm.variant_id,
+                        COALESCE(SUM(sm.quantity), 0) AS manual_vel
+                    FROM stock_movements sm
+                    JOIN product_variants pv ON sm.variant_id = pv.id
+                    JOIN products p ON pv.product_id = p.id
+                    WHERE p.store_id = ?
+                      AND sm.movement_type = 'saida'
+                      AND COALESCE(sm.reason, '') NOT LIKE 'Venda %'
+                      AND sm.created_at >= ?
+                    GROUP BY sm.variant_id
+                    """,
+                    (store_id, inicio_giro_str),
+                )
+                for mr in cursor.fetchall():
+                    m_vid = int(mr["variant_id"])
+                    m_qty = int(mr["manual_vel"] or 0)
+                    if m_qty > 0:
+                        velocity_map[m_vid] = velocity_map.get(m_vid, 0) + m_qty
 
             skus_enriched = []
             for v in all_variants:
@@ -543,7 +610,7 @@ class AnalyticsService:
                     SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) AS pending_jobs,
                     SUM(CASE WHEN status = 'dead_letter' THEN 1 ELSE 0 END) AS dead_letter_jobs,
                     COALESCE(SUM(coalesced_count), 0) AS coalesced_saved,
-                    ROUND(COALESCE(AVG(latency_ms), 0), 0) AS avg_latency_ms
+                    ROUND(COALESCE(AVG(CASE WHEN latency_ms > 0 THEN latency_ms END), 0), 0) AS avg_latency_ms
                 FROM sync_jobs
                 WHERE store_id = ?
                 """,

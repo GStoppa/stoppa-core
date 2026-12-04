@@ -200,7 +200,7 @@
 
                     <div class="sc-3d-viewport"
                          id="hero-3d-stage"
-                         data-rive-src="{{ url_for('static', filename='rive/hub-sync.riv') }}"
+                         {% if static_asset_exists('rive/hub-sync.riv') %}data-rive-src="{{ url_for('static', filename='rive/hub-sync.riv') }}"{% endif %}
                          data-rive-state-machine="StoppaStateMachine"
                          title="Arraste para girar 360° ou passe o cursor sobre um satélite">
                         <canvas id="hero-3d-canvas"></canvas>
@@ -328,7 +328,7 @@
                     <div class="media-video-stage">
                         <video muted loop playsinline preload="metadata"
                                poster="{{ url_for('static', filename='img/landing/hub-rings-clean.jpg') }}"
-                               data-video-src="{{ url_for('static', filename='video/landing/sync-reel.mp4') }}"
+                               {% if static_asset_exists('video/landing/sync-reel.mp4') %}data-video-src="{{ url_for('static', filename='video/landing/sync-reel.mp4') }}"{% endif %}
                                aria-label="Vídeo demonstrativo de sincronização multicanal">
                         </video>
 
@@ -519,7 +519,7 @@
                         <div class="sc-sim-pane" data-sim-pane="race" hidden>
                             <div class="sc-race-stage"
                                  id="race-stage"
-                                 data-rive-src="{{ url_for('static', filename='rive/race-lock.riv') }}"
+                                 {% if static_asset_exists('rive/race-lock.riv') %}data-rive-src="{{ url_for('static', filename='rive/race-lock.riv') }}"{% endif %}
                                  data-rive-state-machine="StoppaStateMachine">
                                 <div class="sc-race-header">
                                     <div>
@@ -671,27 +671,27 @@
 
                         <div class="sc-perm-grid"
                              id="rbac-grid"
-                             data-rive-src="{{ url_for('static', filename='rive/rbac-vault.riv') }}"
+                             {% if static_asset_exists('rive/rbac-vault.riv') %}data-rive-src="{{ url_for('static', filename='rive/rbac-vault.riv') }}"{% endif %}
                              data-rive-state-machine="StoppaStateMachine">
                             <div class="sc-perm-box" data-perm-key="stock">
                                 <span class="sc-perm-badge">LIBERADO</span>
-                                <strong>Contagem e Produtos</strong>
-                                <small>Consulta de catálogo, códigos EAN e saldo físico</small>
+                                <strong>Estoque e Expedição</strong>
+                                <small>Consulta de catálogo, saldo físico e envio de pedidos (sem preços)</small>
                             </div>
                             <div class="sc-perm-box" data-perm-key="finance">
                                 <span class="sc-perm-badge">LIBERADO</span>
                                 <strong>Custos e Margem de Lucro</strong>
-                                <small>Preço pago ao fornecedor, patrimônio e lucro</small>
+                                <small>Preço pago ao fornecedor, receita, patrimônio e lucro</small>
                             </div>
                             <div class="sc-perm-box" data-perm-key="orders">
                                 <span class="sc-perm-badge">LIBERADO</span>
                                 <strong>Cancelamentos e Auditoria</strong>
-                                <small>Estorno de pedidos e histórico completo da loja</small>
+                                <small>Estorno de pedidos, integrações e histórico completo da loja</small>
                             </div>
                             <div class="sc-perm-box" data-perm-key="secrets">
                                 <span class="sc-perm-badge">LIBERADO</span>
-                                <strong>Chaves e Equipe</strong>
-                                <small>Credenciais de integração e gestão de usuários</small>
+                                <strong>Chaves de API e Loja</strong>
+                                <small>Tokens, Webhook Secret, dados fiscais e gestão de Proprietário</small>
                             </div>
                         </div>
                     </article>
@@ -1171,7 +1171,7 @@
             <div class="sc-modal-stage media-video-stage" style="border: none; border-radius: 0;">
                 <video id="modal-native-video"
                        muted playsinline preload="metadata"
-                       data-video-src="{{ url_for('static', filename='video/landing/demo-overview.mp4') }}">
+                       {% if static_asset_exists('video/landing/demo-overview.mp4') %}data-video-src="{{ url_for('static', filename='video/landing/demo-overview.mp4') }}"{% endif %}>
                 </video>
                 <canvas class="sc-reel-canvas" id="modal-reel-canvas"></canvas>
             </div>
@@ -1208,11 +1208,11 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js" defer crossorigin="anonymous"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer crossorigin="anonymous"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer crossorigin="anonymous"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer crossorigin="anonymous"></script>
-<script src="https://unpkg.com/@rive-app/canvas@2.21.6/rive.js" defer crossorigin="anonymous"></script>
+<script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js" defer integrity="sha384-tKsJDT6PlUI0pSBt9/sBKJluKgA19/a6mBrDsZaXotLB4ZYfMGM6xt6/WgGpYhTm" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer integrity="sha384-g4NTh/Iv5PPU4xPyhEWqPcwtNXOvdaDI8LLnyYfyNZOjKJeYQyjzQ9X5275eBjpt" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer integrity="sha384-Z3REaz79l2IaAZqJsSABtTbhjgOUYyV3p90XNnAPCSHg3EMTz1fouunq9WZRtj3d" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer integrity="sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@rive-app/canvas@2.21.6/rive.js" defer integrity="sha384-cxK4mRQ3OM6alyHZU1rhRwSvoetA2x/AchrSsOh8U9DG+ZWeGnai+2acJnrn4rSX" crossorigin="anonymous"></script>
 <script src="{{ url_for('static', filename='js/landing-3d.js') }}" defer></script>
 <script src="{{ url_for('static', filename='js/landing-rive.js') }}" defer></script>
 <script src="{{ url_for('static', filename='js/landing-video.js') }}" defer></script>

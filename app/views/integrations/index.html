@@ -184,36 +184,49 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="seller_{{ conn.channel }}">Seller / Shop ID Externo</label>
+                    <label for="seller_{{ conn.channel }}">Seller / Shop ID Externo{% if session.get('user_role') != 'owner' %} (somente Proprietário){% endif %}</label>
                     <input type="text"
                            id="seller_{{ conn.channel }}"
                            name="seller_external_id"
                            value="{{ conn.seller_external_id }}"
                            class="form-control"
+                           {% if session.get('user_role') != 'owner' %}disabled{% endif %}
                            placeholder="Ex: {{ conn.channel | upper }}-102030">
                 </div>
 
-                <div class="form-grid-2">
-                    <div class="form-group">
-                        <label for="tok_{{ conn.channel }}">Access Token (AEAD {% if conn.masked_access_token %}{{ conn.masked_access_token }}{% else %}vazio{% endif %})</label>
-                        <input type="password"
-                               id="tok_{{ conn.channel }}"
-                               name="access_token"
-                               class="form-control"
-                               autocomplete="new-password"
-                               placeholder="Preencha apenas para substituir">
+                {% if session.get('user_role') == 'owner' %}
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label for="tok_{{ conn.channel }}">Access Token (AEAD {% if conn.masked_access_token %}{{ conn.masked_access_token }}{% else %}vazio{% endif %})</label>
+                            <input type="password"
+                                   id="tok_{{ conn.channel }}"
+                                   name="access_token"
+                                   class="form-control"
+                                   autocomplete="new-password"
+                                   placeholder="Preencha apenas para substituir">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="ref_{{ conn.channel }}">Refresh Token OAuth</label>
+                            <input type="password"
+                                   id="ref_{{ conn.channel }}"
+                                   name="refresh_token"
+                                   class="form-control"
+                                   autocomplete="new-password"
+                                   placeholder="Token de renovação OAuth (opcional)">
+                        </div>
                     </div>
 
                     <div class="form-group">
-                        <label for="sec_{{ conn.channel }}">API Secret / Refresh ({% if conn.masked_api_secret %}{{ conn.masked_api_secret }}{% else %}vazio{% endif %})</label>
+                        <label for="sec_{{ conn.channel }}">API Secret / Client Secret ({% if conn.masked_api_secret %}{{ conn.masked_api_secret }}{% else %}vazio{% endif %})</label>
                         <input type="password"
                                id="sec_{{ conn.channel }}"
                                name="api_secret"
                                class="form-control"
                                autocomplete="new-password"
-                               placeholder="Chave secreta opcional">
+                               placeholder="Chave secreta do aplicativo (opcional)">
                     </div>
-                </div>
+                {% endif %}
 
                 <div class="form-grid-2">
                     <div class="form-group">

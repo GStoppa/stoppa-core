@@ -1,6 +1,6 @@
-from datetime import datetime
 from app.database import DatabaseConnection
 from app.models.stock_movement_model import StockMovement
+from app.utils.helpers import utc_now_str
 from app.utils.upload import remover_imagem_produto
 
 
@@ -36,7 +36,7 @@ class ProductVariant:
         self.min_stock = max(1, int(min_stock)) if min_stock is not None else 5
 
         self.image_url = image_url.strip() if image_url else None
-        self.created_at = created_at or datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        self.created_at = created_at or utc_now_str()
         self.product_name = product_name
 
     @property
@@ -99,7 +99,7 @@ class ProductVariant:
                     UPDATE product_variants SET
                         sku = ?, barcode = ?, variant_name = ?, cost_price = ?,
                         price = ?, stock_quantity = ?, min_stock = ?, image_url = ?
-                    WHERE id = ?
+                    WHERE id = ? AND product_id = ?
                 """
                 c.execute(
                     query,
@@ -113,6 +113,7 @@ class ProductVariant:
                         self.min_stock,
                         self.image_url,
                         self.id,
+                        self.product_id,
                     ),
                 )
             else:
@@ -369,14 +370,20 @@ class ProductVariant:
         return True
 
     @classmethod
-    def excluir(cls, variant_id: int, store_id: int) -> bool:
+    def excluir_seguro(cls, variant_id: int, store_id: int) -> tuple[bool, str]:
+        """
+        Exclui uma variação de forma atômica (BEGIN IMMEDIATE), eliminando TOCTOU:
+        valida dentro da mesma transação se o anúncio mantém ao menos 1 outra variação
+        e se não existem movimentações de auditoria nem itens de pedido vinculados.
+        """
         image_to_remove = None
+        listings_para_zerar = []
 
         with DatabaseConnection(immediate=True) as conn:
             cursor = conn.cursor()
             cursor.execute(
                 """
-                SELECT pv.image_url, pv.product_id
+                SELECT pv.id, pv.sku, pv.variant_name, pv.image_url, pv.product_id
                 FROM product_variants pv
                 JOIN products p ON pv.product_id = p.id
                 WHERE pv.id = ? AND p.store_id = ?
@@ -385,12 +392,81 @@ class ProductVariant:
             )
             row = cursor.fetchone()
             if not row:
-                return False
+                return False, "Variação não encontrada."
+
+            cursor.execute(
+                "SELECT COUNT(*) AS total FROM product_variants WHERE product_id = ?",
+                (row["product_id"],),
+            )
+            if int(cursor.fetchone()["total"] or 0) <= 1:
+                return (
+                    False,
+                    "Não é possível excluir esta variação. O anúncio deve manter pelo menos uma variação ativa.",
+                )
+
+            cursor.execute(
+                "SELECT COUNT(*) AS total FROM stock_movements WHERE variant_id = ?",
+                (variant_id,),
+            )
+            total_movs = int(cursor.fetchone()["total"] or 0)
+
+            cursor.execute(
+                "SELECT COUNT(*) AS total FROM order_items WHERE variant_id = ?",
+                (variant_id,),
+            )
+            total_orders = int(cursor.fetchone()["total"] or 0)
+
+            if total_movs > 0 or total_orders > 0:
+                return (
+                    False,
+                    f"Não é possível excluir a variação '{row['variant_name']}' ({row['sku']}) pois existem "
+                    f"{total_movs} movimentação(ões) e {total_orders} item(ns) em pedidos vinculados. "
+                    "Para retirar o item de circulação, ajuste o saldo de estoque para 0.",
+                )
+
+            # Captura anúncios conectados para zerar estoque nos canais antes da remoção
+            cursor.execute(
+                """
+                SELECT cl.id, cl.channel, cl.external_item_id
+                FROM channel_listings cl
+                JOIN channel_connections cc
+                  ON cc.store_id = cl.store_id AND cc.channel = cl.channel
+                WHERE cl.store_id = ? AND cl.variant_id = ? AND cl.is_active = 1 AND cc.status = 'connected'
+                """,
+                (store_id, variant_id),
+            )
+            listings_para_zerar = [dict(r) for r in cursor.fetchall()]
 
             image_to_remove = row["image_url"]
             cursor.execute("DELETE FROM product_variants WHERE id = ?", (variant_id,))
+            nome_var = row["variant_name"]
+            sku_var = row["sku"]
+
+        # Despacha zeragem best-effort para anúncios que estavam publicados
+        if listings_para_zerar:
+            from app.models.channel_connection_model import ChannelConnection
+            from app.models.channel_listing_model import ChannelListing
+            from app.integrations.registry import get_connector
+            for item in listings_para_zerar:
+                conn_obj = ChannelConnection.buscar_por_canal(store_id, item["channel"])
+                if conn_obj and conn_obj.status == "connected":
+                    dummy_listing = ChannelListing(
+                        store_id=store_id,
+                        variant_id=variant_id,
+                        channel=item["channel"],
+                        external_item_id=item["external_item_id"],
+                    )
+                    try:
+                        get_connector(conn_obj).push_stock(dummy_listing, 0)
+                    except Exception:
+                        pass
 
         if image_to_remove:
             remover_imagem_produto(image_to_remove)
 
-        return True
+        return True, f"Variação '{nome_var}' ({sku_var}) excluída com sucesso."
+
+    @classmethod
+    def excluir(cls, variant_id: int, store_id: int) -> bool:
+        ok, _ = cls.excluir_seguro(variant_id, store_id)
+        return ok
